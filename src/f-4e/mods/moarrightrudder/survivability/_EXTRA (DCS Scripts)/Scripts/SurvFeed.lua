@@ -111,9 +111,23 @@ do
                         local miss = math.sqrt(math.max(range * range - dot * dot / v2, 0))
                         local bearing = math.deg(math.atan2(rel[3], rel[1]))
                         local az = (bearing - math.deg(heading)) % 360
+                        -- direction in the aircraft's own axes (az right of the nose, el above the nose line), for the cockpit-structure check
+                        local baz, bel
+                        if self_data.Pitch and self_data.Bank then
+                            local up, n, e = rel[2], rel[1], rel[3]
+                            local fwd_h = n * math.cos(heading) + e * math.sin(heading)
+                            local right_h = -n * math.sin(heading) + e * math.cos(heading)
+                            local pc, ps, bc, bs = math.cos(self_data.Pitch), math.sin(self_data.Pitch), math.cos(self_data.Bank), math.sin(self_data.Bank)
+                            local x_b = fwd_h * pc + up * ps
+                            local up_b = -fwd_h * ps + up * pc
+                            local y_b = right_h * bc - up_b * bs
+                            local z_b = right_h * bs + up_b * bc
+                            baz = math.deg(math.atan2(y_b, x_b))
+                            bel = math.deg(math.atan2(z_b, math.sqrt(x_b * x_b + y_b * y_b)))
+                        end
                         lines[#lines + 1] = { range = range, text = string.format(
-                            'M id=%s n=%s rng=%.0f cls=%.0f miss=%.0f az=%.1f alt=%.0f age=%.1f sh=%s lnm=%.1f spd=%.0f', tostring(id), tostring(o.Name or '?'):gsub('%s', '_'),
-                            range, closing, miss, az, rel[2], t - tr.first, tr.shooter or '-', tr.lnm or -1, math.sqrt(tr.vx ^ 2 + tr.vy ^ 2 + tr.vz ^ 2)) }
+                            'M id=%s n=%s rng=%.0f cls=%.0f miss=%.0f az=%.1f alt=%.0f age=%.1f sh=%s lnm=%.1f spd=%.0f baz=%s bel=%s', tostring(id), tostring(o.Name or '?'):gsub('%s', '_'),
+                            range, closing, miss, az, rel[2], t - tr.first, tr.shooter or '-', tr.lnm or -1, math.sqrt(tr.vx ^ 2 + tr.vy ^ 2 + tr.vz ^ 2), baz and string.format('%.1f', baz) or '-', bel and string.format('%.1f', bel) or '-') }
                     end
                 end
             end

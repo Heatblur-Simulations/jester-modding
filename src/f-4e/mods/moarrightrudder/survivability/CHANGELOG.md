@@ -2,6 +2,24 @@
 
 Versions follow major.minor. The guide and the README carry the version.
 
+## 1.1
+
+**Missile sighting**
+- Jester sights a missile while its motor burns and while its smoke trail hangs in the air (10 s after burnout), after the reaction time for its range. This is the new default (`MISSILE_VISION = 'plume'`). The previous behavior, where every missile inside the range was sighted, is the debug switch `DEBUG_SIGHT_ALL`.
+- The cockpit structure (canopy bows, instrument panel, ejection seats) hides a missile from Jester in some directions. This now applies to feed missiles as well. A missile that the structure hides gets no warning and no program from the mod. A sighted missile stays sighted.
+- The feed script `SurvFeed.lua` now writes the direction of each missile in the aircraft axes. **The player must replace `SurvFeed.lua` and restart DCS completely** (LShift+R does not reload Export scripts). With an older `SurvFeed.lua`, the structure check is skipped and the mod hides no feed missile.
+- SAM reaction time reaches its short value at 3 NM instead of 5 NM (`REACT_SAM`).
+
+**Countermeasures**
+- A long radar shot (a fighter launch from beyond 7 NM with an RWR emitter at the shooter's bearing) gets chaff only. The setting is `AIR.chaff_only_long_radar` and the Options page has a switch for it.
+- Setup ALE-40 sets the pilot's countermeasure panel from the new Custom ALE-40 settings (`Config.ALE40_PANEL`): chaff burst count and interval, chaff salvo count and interval, flare burst count and interval.
+
+**Options page**
+- New page in Options > Special > Jester Survivability, in the new folder `DCS Mods`. It holds the feature switches, missile sighting, the object feed, the RWR SAM launch warning, the Jester Dispense Settings (Flare only, Chaff only, Chaff and Flare), the chaff-only switch, the Custom ALE-40 settings and the log switch. Changes apply the next time DCS starts.
+
+**Documents**
+- The user guide and the new technical manual are rebuilt in a common layout. The technical manual covers the rules, the dependencies, the measured data, the settings and the checks.
+
 ## 1.0 - first public release
 
 **Missile detection and calls**
