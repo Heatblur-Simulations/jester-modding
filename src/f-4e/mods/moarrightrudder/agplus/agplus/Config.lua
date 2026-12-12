@@ -2,7 +2,7 @@
 -- Edit values here; nothing else needs to change. Every key is optional: delete a line and the built-in default applies.
 local Config = {}
 
-Config.VERSION = '1.0.0'   -- see CHANGELOG.md
+Config.VERSION = '1.1.0'   -- see CHANGELOG.md
 
 -- 1. YOUR PATHS (edit these first) -------------------------------------------------------------------------
 -- Your Saved Games folder, no trailing backslash. Example: [[C:\Users\Pat\Saved Games]] or [[D:\Saved Games]].
@@ -78,6 +78,9 @@ Config.PAVE_AIM_OFFSET_RIGHT = 0.8   -- meters right of the aircraft heading; ne
 Config.PAVE_AIM_OFFSET_AHEAD = -2.0  -- meters along the heading; negative = behind the target
 Config.PAVE_AIM_OFFSET_RIGHT_REGULAR = 0.5   -- same, for the regular Pave Spike (no Smart/Fast-Track upgrade)
 Config.PAVE_AIM_OFFSET_AHEAD_REGULAR = -1.3
+-- Text messages of the Pave Spike and Jester Maverick: 'nonspoken' hides the messages of events that Jester also says aloud, 'all' shows
+-- every message, 'off' shows only failure reasons, prompts, menus and the messages of INS Update and WRCS.
+Config.PAVE_TEXT = 'nonspoken'
 -- Pave Spike on-screen debug messages ("Debug: ..."). Off for normal use.
 Config.PAVE_DEBUG = false
 -- Pave Spike hold on the steep part of the approach: error filter, higher = quicker but twitchier (0.25 oscillates).
@@ -157,6 +160,7 @@ Config.MAV_TRIM_START_ON = true         -- the saved trim is applied from the st
 -- Pave Spike and Strike List switches (defaults shown; each is read as "~= false")
 Config.PAVE_AUTO_REACQUIRE = true       -- a lost hold is reacquired by Jester once the target is back inside the pod limits
 Config.PAVE_LEAD = true                 -- a lead point on moving vehicles after the drag coefficient one-shot
+Config.PAVE_LEAD_TIMEOUT_S = 30         -- seconds after the long press to push the release button before the pod goes back to the vehicle
 Config.STRIKE_AUTO_FILL = true          -- units that join the target list go into empty Strike List slots
 Config.STRIKE_AUTO_ADVANCE = true       -- after a release on the held Strike List target the pod moves to the next slot
 Config.CONTEXT_LIST_SOURCE = 'strike'   -- what the pod's Context List steps through: 'strike' (the Strike List slots) or 'full' (the whole target list); changeable in Strike List > Manage

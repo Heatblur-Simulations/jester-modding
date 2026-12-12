@@ -2,7 +2,7 @@
 -- With the pod in TRACK, a long context press starts a search around the spot the pod is on. Jester works out which
 -- hostile ground units he could plausibly pick out there: inside the search area, in terrain line of sight from the
 -- aircraft, and close enough for that kind of target to be recognizable. The result is sorted into the Pave Spike Targets
--- submenu of A/G Plus (Anti Air, Armor, Combat Vehicles, Soft Vehicles, Infantry, Structures, each with its count). Choosing
+-- submenu of A/G Plus (Anti Air, Armor, Combat Vehicles, Soft Vehicles, Infantry, Structures, Ships, each with its count). Choosing
 -- a target type slews the pod to the nearest one; choosing it again goes to the next.
 --
 -- Units come from the optional Export + hook pair (PaveProbeFeed.lua, PaveProbeHook.lua): Logs\pavespike_units.txt (what
@@ -12,6 +12,17 @@ local Class = require('base.Class')
 local Behavior = require('base.Behavior')
 local Config = require('agplus.Config')
 local Dbg = require('agplus.PaveDebug')
+
+-- Jester's spoken calls for the Pave Spike (Lantirn voice folder). A new target says switching, then captured with the target type when
+-- the pod is on it. A reacquire says plain captured. A ground spot says only switching to the area track.
+-- Config.PAVE_CAPTURED_CALL = false switches the captured call off (a designation always says it).
+local CAPTURED_BY_CAT = { aa = 'capturedsam', armor = 'capturedarmor', cv = 'capturedgroundvehicle', soft = 'capturedgroundvehicle', struct = 'capturedpoint',
+    ship = 'capturedgroundvehicle' }
+local function captured_phrase(h)
+    if not h or h.spot then return nil end
+    if h.reacq_voice then return 'Lantirn/captured' end
+    return 'Lantirn/' .. (CAPTURED_BY_CAT[h.cat] or 'captured')
+end
 local AGLog = require('agplus.Log')
 local Util = require('agplus.Util')
 local Menu = require('agplus.Menu')
@@ -48,7 +59,7 @@ local ZOOM_PAUSE_S = Config.PAVE_SEARCH_ZOOM_PAUSE_S or 1.2   -- the pod holds s
 local PODPATH = '/EO TGT Designator System/Pave Spike/Pave Spike (Local)'
 local FEED_WAIT_S = Config.PAVE_SEARCH_FEED_WAIT_S or 4
 local VISIBILITY = Config.PAVE_VISIBILITY or 1     -- multiplies every see-range (0.5 = haze, half the range)
-local SEE = Config.PAVE_SEE_RANGE_M or { aa = 30000, armor = 30000, cv = 30000, soft = 26000, inf = 20000, struct = 30000 }
+local SEE = Config.PAVE_SEE_RANGE_M or { aa = 30000, armor = 30000, cv = 30000, soft = 26000, inf = 20000, struct = 30000, ship = 30000 }
 
 local CATS = {
     { key = 'aa',     label = 'Anti Air' },
@@ -56,6 +67,7 @@ local CATS = {
     { key = 'cv',     label = 'Vehicles' },   -- combat and soft vehicles together (a 'soft' unit falls into this group)
     { key = 'inf',    label = 'Infantry' },
     { key = 'struct', label = 'Structures' },
+    { key = 'ship',   label = 'Ships' },   -- Export class 3; with Refresh and Purge this fills the 8 items of Full Target List
 }
 local MAX_TYPE_ITEMS = 7
 
@@ -100,6 +112,7 @@ end
 -- and command vehicles included.
 function Search.Classify(name, l1, l2, l3, l4)
     l2, l3 = tonumber(l2), tonumber(l3)
+    if tonumber(l1) == 3 then return 'ship' end   -- navy, whatever its name or role
     if has(name, STRUCTURE) and l2 ~= 16 then return 'struct' end
     if l2 == 16 then return 'aa' end
     if has(name, INFANTRY) then return 'inf' end
@@ -939,8 +952,10 @@ local function go_to_entry(task, e, what)
     end
     local ok2 = Pave.StartSlew(task, get, what, nil, { continuous = true, timeout = 3600, hold = true, zoom_slew = true, aft_ground = true })
     if ok2 then
-        S.hold = { id = id, name = e.alias or Search.Pretty(e.name), get = get, last_log = Util.Now(), lase_tries = 0, last_try = -100, lased = false, spot = e.spot }
+        S.hold = { id = id, name = e.alias or Search.Pretty(e.name), get = get, last_log = Util.Now(), lase_tries = 0, last_try = -100, lased = false, spot = e.spot,
+            cat = e.cat, reacq_voice = (tostring(what):sub(1, 9) == 'reacquire') or nil }
         S.last_hold = { id = id, name = S.hold.name, entry = e, lost = false }
+        Dbg.Voice(e.spot and 'Lantirn/switchingareatrack' or 'Lantirn/switchingpointtrack')
     end
     return ok2
 end
@@ -975,7 +990,7 @@ ListenTo('agp_pave_goto', 'AGPlusPaveGoto', function(task, value)
         S.cursor[ckey] = idx
         local e = entries[idx]
         local what = string.format('go to %s %d of %d', Search.Pretty(e.name), idx, #entries)
-        Dbg.Notice(string.format('Change Target - %s (%d of %d)', Search.Pretty(e.name), idx, #entries), 4)
+        Dbg.Spoken(string.format('Change Target - %s (%d of %d)', Search.Pretty(e.name), idx, #entries), 4)
         if go_to_entry(task, e, what) then
             -- A context press goes on from here down the list.
             local fi = flat_index(e.id)
@@ -999,7 +1014,7 @@ ListenTo('agp_pave_unit', 'AGPlusPaveUnit', function(task, value)
             task:CantDo()
             return
         end
-        Dbg.Notice(string.format('Change Target - %s (%d of %d)', e.alias or Search.Pretty(e.name), fi, #flat), 4)
+        Dbg.Spoken(string.format('Change Target - %s (%d of %d)', e.alias or Search.Pretty(e.name), fi, #flat), 4)
         if go_to_entry(task, e, string.format('go to %s (%d of %d)', e.alias or Search.Pretty(e.name), fi, #flat)) then
             S.step_ref, S.step_idx = S.list, fi
         end
@@ -1114,7 +1129,7 @@ function Search.StepTarget(task, from_id, dir)
         handled = true
         S.step_idx = idx
         local e = flat[idx]
-        Dbg.Notice(string.format('Change Target - %s In List: %s (%d of %d)', dir < 0 and 'Previous' or 'Next', e.alias or Search.Pretty(e.name), idx, #flat), 4)
+        Dbg.Spoken(string.format('Change Target - %s In List: %s (%d of %d)', dir < 0 and 'Previous' or 'Next', e.alias or Search.Pretty(e.name), idx, #flat), 4)
         AGLog.Info('pave: %s target %d of %d in the list', dir < 0 and 'stepping back to' or 'stepping on to', idx, #flat)
         go_to_entry(task, e, string.format('%s %s %d of %d', dir < 0 and 'step back to' or 'step to', Search.Pretty(e.name), idx, #flat))
     end)
@@ -1318,7 +1333,8 @@ local function check_dead(R)
         current and ' (the current target)' or '')
     -- Only the current target (the one held or last held) is announced; any other unit leaving the list, whoever destroyed it, goes quietly.
     if current then
-        Dbg.Notice('Target Destroyed - ' .. tostring(current.alias or Search.Pretty(current.name or '?')), 4)
+        Dbg.Spoken('Target Destroyed - ' .. tostring(current.alias or Search.Pretty(current.name or '?')), 4)
+        Dbg.Voice('Lantirn/impact')
     end
     local advance_to
     if advance_at and T and T.NextSlotFrom then
@@ -1545,12 +1561,12 @@ local function set_laser(task, want)
     local h = S.hold
     local on = laser_on()
     if on == nil then
-        Dbg.Notice('Laser Unable - State Unreadable', 4)
+        Dbg.Keep('Laser Unable - State Unreadable', 4)
         task:CantDo()
         return
     end
     if Pave.ReleaseHeld() or (Pave.TriggerBusy and Pave.TriggerBusy()) then
-        Dbg.Notice('Laser Unable - Weapon Release Held Or Pod Busy', 4)
+        Dbg.Keep('Laser Unable - Weapon Release Held Or Pod Busy', 4)
         task:CantDo()
         return
     end
@@ -1565,7 +1581,8 @@ local function set_laser(task, want)
         return
     end
     laser_toggle()
-    Dbg.Notice(want and 'Laser On - Pilot' or 'Laser Off - Pilot', 4)
+    Dbg.Notice(want and 'Laser On - Pilot' or 'Laser Off - Pilot', 4, want and 'spoken' or nil)
+    if want then Dbg.Voice('Lantirn/laseron') end
     AGLog.Info('pave: laser switched %s from the menu%s', want and 'on' or 'off', h and (' (hold on ' .. tostring(h.name) .. ')') or '')
     task:Roger()
 end
@@ -1577,7 +1594,8 @@ ListenTo('agp_pave_laser', 'AGPlusPaveLaser', function(task, value)
         if v == 'auto' then
             S.auto_lase = true
             if S.hold then S.hold.laser_pilot_off = nil end
-            Dbg.Notice('Laser Auto', 4)
+            Dbg.Spoken('Laser Auto', 4)
+            Dbg.Voice('Lantirn/laserarmed')
             AGLog.Info('pave: laser auto')
             task:Roger()
         elseif v == 'on' then
@@ -1763,7 +1781,7 @@ local function hold_ground_spot(P)
     Search.Ray(sp, dir, function(hit)
         if not hit then
             AGLog.Info('pave: ground spot refused: the pod line of sight meets no terrain')
-            Dbg.Notice('Ground Spot Refused - Pod Not Looking At The Ground', 4)
+            Dbg.Keep('Ground Spot Refused - Pod Not Looking At The Ground', 4)
             say_cant_do()
             return
         end
@@ -1777,12 +1795,9 @@ local function hold_ground_spot(P)
         S.last_hold = { id = -1, name = 'Ground Spot', lost = false,
             entry = { id = -1, name = 'Ground Spot', alias = 'Ground Spot', cat = 'struct', x = spot.x, y = spot.y, z = spot.z, d_aim = 0, spot = true } }
         AGLog.Info('pave: HOLD ground spot at %.1f NM, terrain height %.0f ft', rng / 1852, spot.y / 0.3048)
-        Dbg.Notice('Holding Ground Spot', 4)
+        Dbg.Spoken('Holding Ground Spot', 4)
         S.hold.said = true
-        pcall(function()
-            local Task = require('base.Task')
-            GetJester():AddTask(Task:new():Say('Lantirn/captured'))
-        end)
+        Dbg.Voice('Lantirn/switchingareatrack')
         pcall(refresh_menu)
     end)
 end
@@ -1830,8 +1845,8 @@ local function hold_designate(R)
     local ok = Pave.StartSlew(NULL_TASK, get, 'hold ' .. Search.Pretty(u.name), nil,
         { continuous = true, quiet = true, timeout = 3600, off_az = off_az, off_el = off_el, hold = true })
     if not ok then say_cant_do() return end
-    Dbg.Notice('Holding Track - ' .. Search.Pretty(u.name), 4)
-    S.hold = { id = id, name = Search.Pretty(u.name), get = get, last_log = Util.Now(), lase_tries = 0, last_try = -100, lased = false }
+    Dbg.Spoken('Holding Track - ' .. Search.Pretty(u.name), 4)
+    S.hold = { id = id, name = Search.Pretty(u.name), get = get, last_log = Util.Now(), lase_tries = 0, last_try = -100, lased = false, cat = u.cat }
     S.last_hold = { id = id, name = S.hold.name, lost = false,
         entry = { id = id, name = u.name, cat = u.cat, x = u.x, y = u.y, z = u.z, d_aim = S.aim and dist2(u, S.aim) or 0 } }
     pcall(list_add, u)
@@ -1842,10 +1857,7 @@ local function hold_designate(R)
         if fi then S.step_ref, S.step_idx = S.list, fi end
     end
     if S.hold then S.hold.said = true end
-    pcall(function()
-        local Task = require('base.Task')
-        GetJester():AddTask(Task:new():Say('Lantirn/captured'))
-    end)
+    Dbg.Voice(captured_phrase(S.hold))
 end
 
 local PSP = '/EO TGT Designator System/Pave Spike'
@@ -1859,7 +1871,7 @@ end
 -- Lead point (Oct 20 2026). A moving held vehicle: the long press that sets the drag coefficient also moves the aim point to where the
 -- vehicle will be when the bomb captures the laser, and the pod stays there (the pod cannot move while weapon release is held). When
 -- release is let go the pod goes back to the vehicle and the laser paints it for the terminal guidance. If release is not pressed
--- within PAVE_LEAD_TIMEOUT_S (20) of the press, the pod goes back too.
+-- within PAVE_LEAD_TIMEOUT_S (30) of the press, the pod goes back too.
 --   lead time = time from the press to the release (worked out below, 15 s when unknown) + PAVE_LEAD_CAPTURE_FRAC (0.5) * time of fall
 -- The time of fall comes from the height above the vehicle at the expected release and the aircraft's vertical speed now. The
 -- drag coefficient uses the altitude expected at the release (altitude now + vertical speed * the time to release).
@@ -1988,11 +2000,11 @@ function Search.LeadStart(plan)
     local u = S.units and S.units[h.id]
     if not u then return end
     local now = Util.Now()
-    S.lead = { hold = h, id = h.id, t0 = now, expire = now + (Config.PAVE_LEAD_TIMEOUT_S or 20),
+    S.lead = { hold = h, id = h.id, t0 = now, expire = now + (Config.PAVE_LEAD_TIMEOUT_S or 30),
                point = { x = u.x + plan.vx * plan.lead_s, y = u.y, z = u.z + plan.vz * plan.lead_s } }
     AGLog.Info('pave: lead point set on %s: %.0f kt, track %03.0f, %.0f s ahead (%.0f s to release (%s; %.0f ft flat distance, closing %.0f kt) + %.1f x %.0f s fall from %.0f ft above it, aircraft %+.0f ft/min), %.0f ft from the vehicle; ends at release or after %.0f s',
         tostring(h.name), plan.spd * 1.94384, (math.deg(math.atan2(plan.vz, plan.vx)) + 360) % 360, plan.lead_s, plan.rel, plan.rel_how, plan.flat_ft or 0, plan.closing_kt or 0, Config.PAVE_LEAD_CAPTURE_FRAC or 0.5, plan.tof, plan.agl_ft, plan.vs * 196.85,
-        plan.spd * plan.lead_s * 3.28084, Config.PAVE_LEAD_TIMEOUT_S or 20)
+        plan.spd * plan.lead_s * 3.28084, Config.PAVE_LEAD_TIMEOUT_S or 30)
     return true
 end
 
@@ -2045,10 +2057,11 @@ local function hold_tick(now)
             will_reacq = Config.PAVE_AUTO_REACQUIRE ~= false
         end
         if will_reacq then
-            Dbg.Notice('Pod Lost Track - Will Reacquire ' .. tostring(S.hold.name), 5)
+            Dbg.Spoken('Pod Lost Track - Will Reacquire ' .. tostring(S.hold.name), 5)
         else
-            Dbg.Notice('Hold Ended - Pod Left Track', 4)
+            Dbg.Spoken('Hold Ended - Pod Left Track', 4)
         end
+        Dbg.Voice((Pave.Masked and Pave.Masked()) and 'Lantirn/weremasking' or 'Lantirn/nolineofsight')
         S.hold = nil
         return
     end
@@ -2060,10 +2073,7 @@ local function hold_tick(now)
         S.hold.said = true
         if Config.PAVE_CAPTURED_CALL ~= false then
             AGLog.Info('pave: hold on %s is on target, captured', tostring(S.hold.name))
-            pcall(function()
-                local Task = require('base.Task')
-                GetJester():AddTask(Task:new():Say('Lantirn/captured'))
-            end)
+            Dbg.Voice(captured_phrase(S.hold))
         end
     end
     pcall(lead_tick, now)
@@ -2170,7 +2180,8 @@ local function hold_tick(now)
                         h.mask_laser_off = true
                         h.last_try = now + 3   -- the laser cue below waits at least 6 s after this press
                         laser_toggle()
-                        Dbg.Notice('Laser Off - Target Masked By Terrain', 4)
+                        Dbg.Spoken('Laser Off - Target Masked By Terrain', 4)
+                        Dbg.Voice('Lantirn/weremasking')
                         AGLog.Info('pave: hold: laser off, the target is masked by terrain (%.0f ft slant range, try %d, Fire Laser read %s)', rng0 / 0.3048, h.mask_tries, laser_raw())
                     end
                 else
@@ -2226,7 +2237,8 @@ local function hold_tick(now)
                 S.hold.last_try = now
                 S.hold.lase_tries = S.hold.lase_tries + 1
                 laser_toggle()
-                Dbg.Notice('Laser On', 4)
+                Dbg.Spoken('Laser On', 4)
+                Dbg.Voice('Lantirn/laseron')
                 AGLog.Info('pave: hold: laser toggle at %.0f ft slant range, closing %.0f kt, started %.0f ft early so it is on at %.0f ft (try %d, Fire Laser read %s)', rng0 / 0.3048, (h.closure or 0) * 1.94384, (lase_at - LASE_RANGE_M) / 0.3048, LASE_RANGE_M / 0.3048, S.hold.lase_tries, laser_raw())
             end
         end
@@ -2365,7 +2377,7 @@ local function auto_reacq_tick(now)
     end
     keep[#keep + 1] = now
     a.since, a.next_ok, a.gave_up = nil, now + 8, nil
-    Dbg.Notice('Auto Reacquire - ' .. tostring(lh.name), 4)
+    Dbg.Spoken('Auto Reacquire - ' .. tostring(lh.name), 4)
     AGLog.Info('pave: auto reacquire: %s has been inside the pod limits for %.0f s, reacquiring without a press (try %d)', tostring(lh.name), Config.PAVE_AUTO_REACQ_S or 3, #keep)
     local ok = pcall(go_to_entry, NULL_TASK, lh.entry, 'reacquire ' .. tostring(lh.name))
     if not ok then AGLog.Info('pave: auto reacquire failed to start') end
@@ -2579,7 +2591,7 @@ function Search.PodAreaSearch()
         area_until = Util.Now() + 3
         return true
     end
-    Dbg.Notice('Search Area - Pod Is Caged, Long Press To Look There First', 5)
+    Dbg.Keep('Search Area - Pod Is Caged, Long Press To Look There First', 5)
     AGLog.Info('pave: search area from the list refused: pod is not in track')
     say_cant_do()
     return false
@@ -2615,7 +2627,7 @@ function Search.PodPickCommit(id, memory_auto)
     local fi, flat = flat_index(id)
     local e = fi and flat[fi]
     if not e then
-        Dbg.Notice('That Target Is No Longer In The List', 4)
+        Dbg.Keep('That Target Is No Longer In The List', 4)
         return false
     end
     local name = e.alias or Search.Pretty(e.name)
@@ -2631,7 +2643,7 @@ function Search.PodPickCommit(id, memory_auto)
         AGLog.Info('pave: list: the pending reacquire is switched to %s (%d of %d); Jester goes to it when it is inside the pod limits', tostring(name), fi, #flat)
         return true
     end
-    Dbg.Notice(string.format('Change Target - %s (%d of %d)', name, fi, #flat), 4)
+    Dbg.Spoken(string.format('Change Target - %s (%d of %d)', name, fi, #flat), 4)
     AGLog.Info('pave: list: going to %s (%d of %d)', tostring(name), fi, #flat)
     local ok = go_to_entry(NULL_TASK, e, string.format('list pick %s %d of %d', Search.Pretty(e.name), fi, #flat))
     if ok then S.step_ref, S.step_idx = S.list, fi end

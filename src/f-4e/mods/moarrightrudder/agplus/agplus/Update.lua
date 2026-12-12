@@ -171,7 +171,7 @@ function UpdateBehavior:Start(task, mode)
     if #cands == 0 then
         local n = Ins.Nearest(list, ilat, ilon, 1)[1]
         -- The player sees why Jester cannot do it (Nov 12 2026): before this only the log said so, and Jester just said "can't do".
-        Dbg.Notice(n and string.format('INS Update: no TACAN station within %d NM, nearest is %s at %.0f NM%s', max, tostring(n.b.name), n.d,
+        Dbg.Keep(n and string.format('INS Update: no TACAN station within %d NM, nearest is %s at %.0f NM%s', max, tostring(n.b.name), n.d,
             (mode == 'overfly' or (Config.INS_MAX_RANGE_NM or 120) <= max) and '' or ' (Overfly TACAN works up to ' .. (Config.INS_MAX_RANGE_NM or 120) .. ' NM)')
             or 'INS Update: no TACAN station in the map list', 7)
         return false, n and string.format('no TACAN station within range; nearest is %s ch%d at %.1f NM, limit %d NM', n.b.name, n.b.channel, n.d, max) or 'no TACAN station within range'
@@ -193,7 +193,7 @@ function UpdateBehavior:Start(task, mode)
             else
                 local secs = Config.INS_BEARING_CONFIRM_S or 15
                 self.pending = { expires = now + secs, name = cands[1].name }
-                Dbg.Notice(string.format('INS Fix By Bearing: %s at %.0f NM, expect about %.1f NM error, up to %.1f NM. Press Fix By Bearing again within %d s to confirm',
+                Dbg.Keep(string.format('INS Fix By Bearing: %s at %.0f NM, expect about %.1f NM error, up to %.1f NM. Press Fix By Bearing again within %d s to confirm',
                     tostring(cands[1].name), d1, d1 / 60, d1 / 20, secs), math.min(secs, 10))
                 AGLog.Info('ins update: far station %s at %.0f NM, waiting for a confirming press for %d s', tostring(cands[1].name), d1, secs)
                 return 'confirm'
@@ -258,7 +258,7 @@ end
 function UpdateBehavior:Fix(m)
     -- A far station gives a less exact fix (Nov 12 2026): the bearing is good to about 1 degree (range / 60 NM sideways), 3 degrees at worst.
     if m.src ~= 'overfly' and not (self.job and self.job.confirmed) and m.rng and m.rng > (Config.INS_BEARING_WARN_NM or 30) then
-        Dbg.Notice(string.format('INS Fix By Bearing: %s at %.0f NM, expect about %.1f NM error, up to %.1f NM', tostring(m.b.name), m.rng, m.rng / 60, m.rng / 20), 8)
+        Dbg.Keep(string.format('INS Fix By Bearing: %s at %.0f NM, expect about %.1f NM error, up to %.1f NM', tostring(m.b.name), m.rng, m.rng / 60, m.rng / 20), 8)
         AGLog.Info('ins update: far station warning: %s at %.0f NM, expected error %.1f NM, worst %.1f NM', tostring(m.b.name), m.rng, m.rng / 60, m.rng / 20)
     end
     if m.src ~= 'overfly' then
@@ -447,7 +447,7 @@ function UpdateBehavior:Tick()
     release_held()
     if self.pending and Util.Now() > self.pending.expires then
         AGLog.Info('ins update: no confirming press for %s, the far station fix is canceled', tostring(self.pending.name))
-        Dbg.Notice('INS Fix By Bearing: not confirmed, canceled', 4)
+        Dbg.Keep('INS Fix By Bearing: not confirmed, canceled', 4)
         self.pending = nil
     end
     if self.state == 'overfly' and Util.Cockpit() then self:Overfly() return end

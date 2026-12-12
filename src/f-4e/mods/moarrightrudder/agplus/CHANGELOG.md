@@ -2,7 +2,13 @@
 
 Versions follow major.minor.patch. The version is in `agplus\Config.lua` (`Config.VERSION`).
 
-## Unreleased (Oct 27 2026)
+## 1.1.0 (Dec 12 2026)
+
+- Voice calls: Jester calls out Pave Spike events in his own voice: target switch, captured (with the type), masked by terrain, no line of sight, laser on, laser armed and target destroyed.
+- New setting **Text messages** (Options page, `Config.PAVE_TEXT`): Off, Non-spoken only (default) or All. Non-spoken only hides the message of an event that Jester says aloud.
+- New Options page: Options > Special > Jester A/G+. Install: copy the folder `Mods` from `DCS Mods` into `Saved Games\DCS` (or `DCS.openbeta`).
+- Options page tooltip for **Lead point on moving vehicles** reworded.
+- Lead point on moving vehicles: the time to push the weapon release button after the long press is now 30 s (it was 20 s). After this time the pod returns to the vehicle. New setting **Lead point timeout** (Options page, `Config.PAVE_LEAD_TIMEOUT_S`): 20 to 60 s in 5 s steps.
 
 - Root wheel quick menu (Nov 2026): one item on the first page of the Jester wheel, named after what is set up in the cockpit. **Maverick** shows while the Maverick TV weapon mode is active: Strike List, FOV, After Launch, Lock Now, Cage Seeker, After Slew, Jester Maverick On/Off, A/G Plus. **Bombs** shows with any Delivery Mode except OFF: Strike List, Search Area, Pave Spike, Weapon, WRCS, A/G Plus. **A/A Plus** shows with Delivery Mode OFF, or with the weapon selector in position B, which overrides the Delivery Mode knob: Unified, Pilot, Off. With Delivery Mode OFF and no A/A+ mod installed, the item is removed. The item changes after the same context is read twice in a row (0.5 s apart). The full A/G Plus item stays under Air To Ground. `Config.ROOT_MENU = false` removes the quick menu; `Config.ROOT_MENU_NAMES = false` gives it the fixed name Combat. The root wheel holds 8 items and the stock wheel uses 6, so the quick menu takes one of the two free slots.
 - Quick menu clicks stay in the quick menu: the Maverick items, Strike List, the Full Target List actions (Select, Delete Unit, Refresh Target Data, Purge Targets) and the redraw after a destroyed target no longer jump the wheel to the A/G Plus page.
@@ -11,8 +17,7 @@ Versions follow major.minor.patch. The version is in `agplus\Config.lua` (`Confi
 - INS Fix By Bearing: the range limit is now 150 NM (`INS_BEARING_MAX_RANGE_NM`, it was 20 NM). A station more than 30 NM away (`INS_BEARING_WARN_NM`) needs a confirming press. The first press shows the station, its distance and the expected error (the range divided by 60 NM on average, three times that at worst) and changes nothing in the cockpit. A second press within 15 s (`INS_BEARING_CONFIRM_S`) starts the fix. After that time the request is canceled.
 - INS Update: when no station is in range, a message on the screen names the nearest station, its distance and the limit. Before this, the reason was only in `agplus.log`.
 - Ships: the unit feed now includes Export class 3 (navy), and the search lists them under a new **Ships** category. Before this, ships never reached the search in single player or multiplayer.
-- Multiplayer menu stalls: the A/G Plus menu rebuild is limited to one per 1.5 s (`MENU_REBUILD_GAP_S`); the many rebuilds a search used to ask for, one per spotted unit, fold into one. A rebuild that takes 15 ms or more is logged to `agplus.log` with the target count (`MENU_REBUILD_LOG_MS`).
-- Statics in multiplayer: a client cannot reach the server scripting, so statics cannot be listed there. The hook stops asking after three failed tries and says so in `dcs.log`.
+- Statics in multiplayer: a client cannot reach the server scripting. The hook stops asking after three failed tries, says so in `dcs.log` and reads the statics from the mission file instead (starting positions only).
 - The unit feed logs an object census (count per Export class) and a few names of unknown classes to `dcs.log` once per session, to show what a server exports.
 
 ## 1.0.0 - first public release
@@ -26,7 +31,7 @@ Versions follow major.minor.patch. The version is in `agplus\Config.lua` (`Confi
 - Per-missile cap and FOV tracking. A fresh seeker gets its cap taken off first (held 0.5 s on the A/B, a click on the D/G).
 - After Launch: Next advances to the next Strike List target after a shot (pickle held 1.2 s and the missile count drops; works with single and triple rails).
 - Pilot actions: ARR held with the hand control slews the seeker and Jester lets go; a short ARR tap marks the seeker caged (the lock-bug cure); pilot trigger cages or changes FOV.
-- Long press with DIRECT + TV: search where you are looking, or from the boresight. D/G gives the FOV back before the cage when a search ends.
+- Long press with DIRECT + TV: search where the player is looking, or from the boresight. D/G gives the FOV back before the cage when a search ends.
 - Optional per-set trim (TV-A, TV-B, IR-Narrow, IR-Wide) with a trainer in the Maverick Dev menu.
 
 **Strike List, center text and wheel**

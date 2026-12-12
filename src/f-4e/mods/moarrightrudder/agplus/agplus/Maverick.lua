@@ -774,7 +774,7 @@ local cant_do_now
 local function search_range_fn(variant, narrow)
     local ir = PROFILES[variant] and PROFILES[variant].seeker == 'IR'
     local tbl = ir and Config.MAV_SEE_RANGE_IR_M or Config.MAV_SEE_RANGE_TV_M
-    local pod = Config.PAVE_SEE_RANGE_M or { aa = 30000, armor = 30000, cv = 30000, soft = 26000, inf = 20000, struct = 30000 }
+    local pod = Config.PAVE_SEE_RANGE_M or { aa = 30000, armor = 30000, cv = 30000, soft = 26000, inf = 20000, struct = 30000, ship = 30000 }
     -- Oct 21 2026, flown: large units are seen at about 12 NM (22224 m) with the TV seekers, so 0.74 of the pod's 30000 m (infantry kept at 0.62).
     -- The IR seeker sees large units at about 8 NM wide (0.49 of the pod's range, infantry scaled the same) and as far as the pod when narrow (1.0).
     local scale, inf_scale
@@ -1046,23 +1046,23 @@ local function fovp_tick(job, now, dt, lo, hi, G)
     if fp.phase == 'centre' and fp.still and now - fp.still >= 0.6 then
         if fp.trimmed then
             fp.phase, fp.off, fp.cur = 'coarse', 0, 0
-            Dbg.Notice(string.format('FOV Probe - %s Edge: Press When The Unit Touches The Edge', ed[1]), 5)
+            Dbg.Keep(string.format('FOV Probe - %s Edge: Press When The Unit Touches The Edge', ed[1]), 5)
             AGLog.Info('mav-fovp: %s edge, sweeping at %.2f deg/s from the centered target', ed[1], Config.MAV_FOVP_SPEED or 0.25)
         else
             fp.phase, fp.shown = 'trim', now
-            Dbg.Notice(string.format('FOV Probe - Trim For The %s Edge: Double = Pick Direction, Short = Nudge 0.02, Long = Start The Sweep', ed[1]), 6)
+            Dbg.Keep(string.format('FOV Probe - Trim For The %s Edge: Double = Pick Direction, Short = Nudge 0.02, Long = Start The Sweep', ed[1]), 6)
         end
     elseif fp.phase == 'trim' and now - fp.shown >= 6 then
         fp.shown = now
-        Dbg.Notice(string.format('FOV Probe - Trim Direction %s: Short = Nudge, Double = Next Direction, Long = Start', FOVP_EDGES[fp.tdir][1]), 4)
+        Dbg.Keep(string.format('FOV Probe - Trim Direction %s: Short = Nudge, Double = Next Direction, Long = Start', FOVP_EDGES[fp.tdir][1]), 4)
     elseif fp.phase == 'move' and fp.still and now - fp.still >= 0.5 then
         fp.phase = 'ask'
         fp.asked = now
         fp.shown = now
-        Dbg.Notice(string.format('FOV Probe - %s Edge, Offset %.2f: Unit Inside? Short = Inside, Double = Outside, Long = Done', ed[1], fp.cur), 6)
+        Dbg.Keep(string.format('FOV Probe - %s Edge, Offset %.2f: Unit Inside? Short = Inside, Double = Outside, Long = Done', ed[1], fp.cur), 6)
     elseif fp.phase == 'ask' and now - fp.shown >= 4 then
         fp.shown = now
-        Dbg.Notice(string.format('FOV Probe - %s Edge: Unit Inside? Short = Inside, Double = Outside, Long = Done', ed[1]), 4)
+        Dbg.Keep(string.format('FOV Probe - %s Edge: Unit Inside? Short = Inside, Double = Outside, Long = Done', ed[1]), 4)
     end
 end
 
@@ -1099,22 +1099,22 @@ local function fovp_press(kind)
             return
         end
         fp.phase, fp.still, fp.trimmed = 'centre', nil, false
-        Dbg.Notice(string.format('FOV Probe - %s Edge Done (%.2f deg), Centering For The %s Edge', ed[1], fp.res[ed[1]] or 0, FOVP_EDGES[fp.edge][1]), 5)
+        Dbg.Keep(string.format('FOV Probe - %s Edge Done (%.2f deg), Centering For The %s Edge', ed[1], fp.res[ed[1]] or 0, FOVP_EDGES[fp.edge][1]), 5)
     end
     if fp.phase == 'trim' then
         local step = Config.MAV_FOVP_TRIM or 0.02
         if kind == 'DOUBLE' then
             fp.tdir = fp.tdir % #FOVP_EDGES + 1
-            Dbg.Notice('FOV Probe - Trim Direction: ' .. FOVP_EDGES[fp.tdir][1], 3)
+            Dbg.Keep('FOV Probe - Trim Direction: ' .. FOVP_EDGES[fp.tdir][1], 3)
         elseif kind == 'SHORT' then
             local td = FOVP_EDGES[fp.tdir]
             fp.tx, fp.ty = fp.tx + step * td[2], fp.ty + step * td[3]
-            Dbg.Notice(string.format('FOV Probe - Trim %s: Total Right %.2f Up %.2f', td[1], fp.tx, fp.ty), 3)
+            Dbg.Keep(string.format('FOV Probe - Trim %s: Total Right %.2f Up %.2f', td[1], fp.tx, fp.ty), 3)
         else
             fp.trimmed = true
             fp.phase, fp.off, fp.cur, fp.still = 'coarse', 0, 0, nil
             AGLog.Info('mav-fovp: %s edge trim az %.2f el %.2f deg (right, up positive)', ed[1], fp.tx, fp.ty)
-            Dbg.Notice(string.format('FOV Probe - Trim Accepted (%.2f, %.2f), %s Edge: Press When The Unit Touches The Edge', fp.tx, fp.ty, ed[1]), 5)
+            Dbg.Keep(string.format('FOV Probe - Trim Accepted (%.2f, %.2f), %s Edge: Press When The Unit Touches The Edge', fp.tx, fp.ty, ed[1]), 5)
         end
         return true
     end
@@ -1125,7 +1125,7 @@ local function fovp_press(kind)
             fp.cur = (fp.lo + fp.hi) / 2
             fp.phase, fp.still = 'move', nil
             AGLog.Info('mav-fovp: %s edge marked at offset %.2f deg, bracket %.2f to %.2f', ed[1], c, fp.lo, fp.hi)
-            Dbg.Notice(string.format('FOV Probe - %s Edge Marked At %.2f, Starting The Ladder', ed[1], c), 4)
+            Dbg.Keep(string.format('FOV Probe - %s Edge Marked At %.2f, Starting The Ladder', ed[1], c), 4)
         elseif kind == 'DOUBLE' then
             fovp_finish('FOV Probe Canceled')
         end
@@ -1154,20 +1154,20 @@ end
 
 local function fovp_start()
     local variant = Maverick.Variant()
-    if not variant then Dbg.Notice('Maverick - No Mavericks Loaded', 4) cant_do_now() return end
-    if not can_steer(variant) then Dbg.Notice('Maverick - FOV Probe Needs Steering For This Variant', 5) cant_do_now() return end
-    if st.job then Dbg.Notice('Maverick - Seeker Busy', 3) cant_do_now() return end
+    if not variant then Dbg.Keep('Maverick - No Mavericks Loaded', 4) cant_do_now() return end
+    if not can_steer(variant) then Dbg.Keep('Maverick - FOV Probe Needs Steering For This Variant', 5) cant_do_now() return end
+    if st.job then Dbg.Keep('Maverick - Seeker Busy', 3) cant_do_now() return end
     local T = package.loaded['agplus.Targets']
     local slots = T and T.Slots and T.Slots()
     local e = (st.idx > 0 and slots) and slots[st.idx] or nil
-    if not e then Dbg.Notice('FOV Probe - Slew To A Strike List Target First (Its Slot Is The Current Target)', 6) cant_do_now() return end
+    if not e then Dbg.Keep('FOV Probe - Slew To A Strike List Target First (Its Slot Is The Current Target)', 6) cant_do_now() return end
     local Search = package.loaded['agplus.PaveSearch']
     if Search and Search.TouchFeed then Search.TouchFeed(5) end
     start_job(nil, nil, false)
     if st.job then
         st.job.fovp = { entry = e, edge = 1, phase = 'centre', off = 0, cur = 0, res = {}, tx = 0, ty = 0, tdir = 1 }
         st.fovp_on = true
-        Dbg.Notice('FOV Probe - Centering On ' .. tostring(e.alias) .. ' (FOV ' .. FOVS[st.fov] .. ')', 5)
+        Dbg.Keep('FOV Probe - Centering On ' .. tostring(e.alias) .. ' (FOV ' .. FOVS[st.fov] .. ')', 5)
         AGLog.Info('mav-fovp: probe started on %s, FOV setting %s, variant %s', tostring(e.alias), FOVS[st.fov], tostring(variant))
     end
 end
@@ -1226,7 +1226,7 @@ local function rc_tick(job, now, dt)
             rc.phase, rc.t0 = 'run', now
             rc.n = rc.n + 1
             AGLog.Info('mav-rc: line -%.1f trial %d: stick %.2f for %.2f s (K guess %.2f)', rc_ang(rc), rc.n, rc.stick, rc.T, rate_k())
-            Dbg.Notice(string.format('Rate Cal - %s, Trial %d: Moving For %.1f s', rc.tv and string.format('Target %.1f deg', rc_ang(rc)) or ('Line -' .. rc_ang(rc)), rc.n, rc.T), 3)
+            Dbg.Keep(string.format('Rate Cal - %s, Trial %d: Moving For %.1f s', rc.tv and string.format('Target %.1f deg', rc_ang(rc)) or ('Line -' .. rc_ang(rc)), rc.n, rc.T), 3)
         end
     elseif rc.phase == 'run' then
         if now - rc.t0 < rc.T then
@@ -1234,14 +1234,14 @@ local function rc_tick(job, now, dt)
         else
             job.sx, job.sy = 0, 0
             rc.phase, rc.shown = 'ask', now
-            Dbg.Notice(rc.tv and 'Rate Cal - Is The Target At The Center Of The Picture? Short = Not Yet, Double = Past It, Long = On It'
+            Dbg.Keep(rc.tv and 'Rate Cal - Is The Target At The Center Of The Picture? Short = Not Yet, Double = Past It, Long = On It'
                 or string.format('Rate Cal - Has The Cross Reached The -%d Line? Short = Not Yet, Double = Past It, Long = On It', rc_ang(rc)), 8)
         end
     else
         job.sx, job.sy = 0, 0
         if rc.phase == 'ask' and now - rc.shown >= 6 then
             rc.shown = now
-            Dbg.Notice(rc.tv and 'Rate Cal - Target At The Center? Short = Not Yet, Double = Past, Long = On It'
+            Dbg.Keep(rc.tv and 'Rate Cal - Target At The Center? Short = Not Yet, Double = Past, Long = On It'
                 or string.format('Rate Cal - Cross At The -%d Line? Short = Not Yet, Double = Past, Long = On It', rc_ang(rc)), 4)
         end
     end
@@ -1356,15 +1356,15 @@ end
 
 local function rc_start()
     local variant = Maverick.Variant()
-    if not variant then Dbg.Notice('Maverick - No Mavericks Loaded', 4) cant_do_now() return end
-    if st.job then Dbg.Notice('Maverick - Seeker Busy', 3) cant_do_now() return end
+    if not variant then Dbg.Keep('Maverick - No Mavericks Loaded', 4) cant_do_now() return end
+    if st.job then Dbg.Keep('Maverick - Seeker Busy', 3) cant_do_now() return end
     st.variant = variant
     local tv
     if not (PROFILES[variant] and PROFILES[variant].seeker == 'IR') then
         local T = package.loaded['agplus.Targets']
         local slots = T and T.Slots and T.Slots()
         local e = (st.idx > 0 and slots) and slots[st.idx] or nil
-        if not e then Dbg.Notice('Rate Cal - Slew To A Strike List Target First (It Is The Reference), Use Active Pause, Target 3 To 25 deg From The Boresight', 7) cant_do_now() return end
+        if not e then Dbg.Keep('Rate Cal - Slew To A Strike List Target First (It Is The Reference), Use Active Pause, Target 3 To 25 deg From The Boresight', 7) cant_do_now() return end
         local Search = package.loaded['agplus.PaveSearch']
         if Search and Search.TouchFeed then Search.TouchFeed(5) end
         tv = { entry = e }
@@ -1372,7 +1372,7 @@ local function rc_start()
     st.rc = { stick = st.rc_stick or Config.MAV_RC_STICK or 0.5, li = 1, res = {}, phase = 'cage', tv = tv }
     rc_init_line(st.rc)
     AGLog.Info('mav-rc: started, variant %s, FOV %s, stick %.2f, %s, K guess %.2f', variant, FOVS[st.fov], st.rc.stick, tv and ('reference ' .. tostring(tv.entry.alias)) or ('lines ' .. table.concat(RC_LINES, '/')), rate_k())
-    Dbg.Notice('Rate Cal - Caging First; Then Press As Asked (Short = Not Yet, Double = Past, Long = On The Line)', 6)
+    Dbg.Keep('Rate Cal - Caging First; Then Press As Asked (Short = Not Yet, Double = Past, Long = On The Line)', 6)
     if st.fresh then
         rc_start_trial()
     else
@@ -1416,7 +1416,7 @@ local function gc_tick(job, now, dt)
             gc.phase, gc.t0 = 'run', now
             gc.n = gc.n + 1
             AGLog.Info('mav-gc: %s trial %d: stick %.2f for %.2f s (K %.2f)', d[1], gc.n, gc.stick, gc.T, rate_k())
-            Dbg.Notice(string.format('Gimbal Cal - %s, Trial %d: Moving For %.1f s', d[1], gc.n, gc.T), 3)
+            Dbg.Keep(string.format('Gimbal Cal - %s, Trial %d: Moving For %.1f s', d[1], gc.n, gc.T), 3)
         end
     elseif gc.phase == 'run' then
         if now - gc.t0 < gc.T then sx, sy = d[2] * gc.stick, d[3] * gc.stick
@@ -1424,17 +1424,17 @@ local function gc_tick(job, now, dt)
     elseif gc.phase == 'rest' then
         if now - gc.t0 >= 2.0 then
             gc.phase, gc.t0 = 'nudge', now
-            Dbg.Notice('Gimbal Cal - Nudge: Does The Picture Move?', 3)
+            Dbg.Keep('Gimbal Cal - Nudge: Does The Picture Move?', 3)
         end
     elseif gc.phase == 'nudge' then
         if now - gc.t0 < 1.5 then sx, sy = d[2] * gc.stick, d[3] * gc.stick
         else
             gc.phase, gc.shown = 'ask', now
-            Dbg.Notice(string.format('Gimbal Cal - %s: Short = It Moved, Long = It Did Not, Double = A Hair', d[1]), 8)
+            Dbg.Keep(string.format('Gimbal Cal - %s: Short = It Moved, Long = It Did Not, Double = A Hair', d[1]), 8)
         end
     elseif gc.phase == 'ask' and now - gc.shown >= 6 then
         gc.shown = now
-        Dbg.Notice(string.format('Gimbal Cal - %s: Short = It Moved, Long = It Did Not, Double = A Hair', d[1]), 4)
+        Dbg.Keep(string.format('Gimbal Cal - %s: Short = It Moved, Long = It Did Not, Double = A Hair', d[1]), 4)
     end
     job.sx, job.sy = sx, sy
     stick(sx, sy)
@@ -1515,13 +1515,13 @@ end
 
 local function gc_start()
     local variant = Maverick.Variant()
-    if not variant then Dbg.Notice('Maverick - No Mavericks Loaded', 4) cant_do_now() return end
-    if st.job then Dbg.Notice('Maverick - Seeker Busy', 3) cant_do_now() return end
+    if not variant then Dbg.Keep('Maverick - No Mavericks Loaded', 4) cant_do_now() return end
+    if st.job then Dbg.Keep('Maverick - Seeker Busy', 3) cant_do_now() return end
     st.variant = variant
     st.gc = { stick = Config.MAV_GC_STICK or (is_ir() and (Config.MAV_RC_STICK or 0.5) or 0.7), di = 1, res = {}, phase = 'cage' }
     gc_init_dir(st.gc)
     AGLog.Info('mav-gc: started, variant %s, FOV %s, stick %.2f, rate %.3f deg/s', variant, FOVS[st.fov], st.gc.stick, gc_rate(st.gc))
-    Dbg.Notice('Gimbal Cal - Caging First; Then Watch The Picture During Each Nudge', 6)
+    Dbg.Keep('Gimbal Cal - Caging First; Then Watch The Picture During Each Nudge', 6)
     if st.fresh then
         gc_start_trial()
     else
@@ -1808,7 +1808,7 @@ local function nudge_tick()
                         else nax, dir = 'y', (v > 0 and 1 or -1) * (Config.MAV_BUMP_Y_SIGN or 1) end
                         if #st.nq < 4 then st.nq[#st.nq + 1] = { ax = nax, dir = dir } end
                     elseif Maverick.ModeActive() then
-                        Dbg.Notice('Bump Ignored - Slew To A Target First (Trim Train Holds The Trigger After A Slew)', 3)
+                        Dbg.Keep('Bump Ignored - Slew To A Target First (Trim Train Holds The Trigger After A Slew)', 3)
                     end
                 end
             end
@@ -1843,7 +1843,7 @@ local function nudge_tick()
         stick(0, 0)
         st.nudge = nil
         local name = (n.ax == 'x') and (n.dir > 0 and 'Right' or 'Left') or (n.dir > 0 and 'Up' or 'Down')
-        Dbg.Notice(string.format('Bump %s - Total %+.2f Right, %+.2f Up (deg)', name, st.bump.x, st.bump.y), 2)
+        Dbg.Keep(string.format('Bump %s - Total %+.2f Right, %+.2f Up (deg)', name, st.bump.x, st.bump.y), 2)
         AGLog.Info('mav-bump %s total right %+.2f up %+.2f, seeker (%+.2f, %+.2f)', name, st.bump.x, st.bump.y, st.pos.az, st.pos.el)
     else
         if n.ax == 'x' then stick(n.dir * bs, 0) else stick(0, -n.dir * bs) end
@@ -1854,7 +1854,7 @@ end
 local function save_sample()
     local l = st.last
     if not l then
-        Dbg.Notice('Save Bump - Slew To A Target First (Trim Train On), Bump It Onto The Target, Then Save', 5)
+        Dbg.Keep('Save Bump - Slew To A Target First (Trim Train On), Bump It Onto The Target, Then Save', 5)
         return false
     end
     local s = { k = trim_key(), Tx = l.Tx, Ty = l.Ty, Bx = st.bump.x + (l.cx or 0), By = st.bump.y + (l.cy or 0), slot = l.slot, alias = l.alias or '?', rng = l.rng or 0 }
@@ -1863,7 +1863,7 @@ local function save_sample()
     refit()
     st.last = nil
     st.bump = { x = 0, y = 0 }
-    Dbg.Notice(string.format('Bump Saved [%s] (%d) - Travel %+.1f Right %+.1f Up, Bumped %+.2f Right %+.2f Up', s.k, #cur_samples(), s.Tx, s.Ty, s.Bx, s.By), 6)
+    Dbg.Keep(string.format('Bump Saved [%s] (%d) - Travel %+.1f Right %+.1f Up, Bumped %+.2f Right %+.2f Up', s.k, #cur_samples(), s.Tx, s.Ty, s.Bx, s.By), 6)
     AGLog.Info('mav-trim: sample %d saved [%s] slot=%s %s %.1f NM travel (%+.2f, %+.2f) bump (%+.2f, %+.2f)', #cur_samples(), s.k, tostring(s.slot), tostring(s.alias),
         s.rng, s.Tx, s.Ty, s.Bx, s.By)
     return true
@@ -1877,10 +1877,10 @@ local function show_trim()
         AGLog.Info('mav-trim: sample %d slot=%s %s travel (%+.2f, %+.2f) bump (%+.2f, %+.2f)', i, tostring(s.slot), tostring(s.alias), s.Tx, s.Ty, s.Bx, s.By)
     end
     if n == 0 then
-        Dbg.Notice('Seeker Trim [' .. trim_key() .. '] - No Samples Yet. Trim ' .. (st.trim_on and 'On' or 'Off'), 5)
+        Dbg.Keep('Seeker Trim [' .. trim_key() .. '] - No Samples Yet. Trim ' .. (st.trim_on and 'On' or 'Off'), 5)
         return
     end
-    Dbg.Notice(string.format('Seeker Trim [' .. trim_key() .. '] %s, %d Samples - Right/Left %+.2f %+.3f Tx %+.3f Ty, Up/Down %+.2f %+.3f Ty %+.3f Tx (deg)',
+    Dbg.Keep(string.format('Seeker Trim [' .. trim_key() .. '] %s, %d Samples - Right/Left %+.2f %+.3f Tx %+.3f Ty, Up/Down %+.2f %+.3f Ty %+.3f Tx (deg)',
         st.trim_on and 'On' or 'Off', n, f.x.a, f.x.b, f.x.c, f.y.a, f.y.b, f.y.c), 9)
 end
 
@@ -1919,17 +1919,17 @@ end
 local function start_search(use_look)
     local variant = Maverick.Variant()
     if not variant then
-        Dbg.Notice('Maverick - No Mavericks Loaded', 4)
+        Dbg.Keep('Maverick - No Mavericks Loaded', 4)
         cant_do_now()
         return
     end
     if not can_steer(variant) then
-        Dbg.Notice(string.format('Maverick - AGM-65%s Steering Not Measured Yet, Search Unavailable', variant), 6)
+        Dbg.Keep(string.format('Maverick - AGM-65%s Steering Not Measured Yet, Search Unavailable', variant), 6)
         cant_do_now()
         return
     end
     if st.job then
-        Dbg.Notice('Maverick - Seeker Busy', 3)
+        Dbg.Keep('Maverick - Seeker Busy', 3)
         cant_do_now()
         return
     end
@@ -1943,7 +1943,7 @@ local function start_search(use_look)
         local L = Pave.ReadLook()
         if L then
             if not L.hit then
-                Dbg.Notice('Maverick - Unable, No Ground There', 4)
+                Dbg.Keep('Maverick - Unable, No Ground There', 4)
                 AGLog.Info('mav: search: the look ray meets no ground')
                 cant_do_now()
                 return
@@ -1953,7 +1953,7 @@ local function start_search(use_look)
             local G = gimbal()
             local lo, hi = el_limits()
             if not a or math.abs(a.az) > G - margin() - 0.5 or a.el < lo + margin() + 0.5 or a.el > hi - margin() - 0.5 then
-                Dbg.Notice('Maverick - Unable, Beyond Gimbal Limits', 4)
+                Dbg.Keep('Maverick - Unable, Beyond Gimbal Limits', 4)
                 AGLog.Info('mav: search: the look point is beyond the gimbal limits (az %s el %s)', a and string.format('%+.1f', a.az) or '?', a and string.format('%+.1f', a.el) or '?')
                 cant_do_now()
                 return
@@ -1965,7 +1965,7 @@ local function start_search(use_look)
     start_job(nil, nil, false)
     if st.job then
         st.job.search = { variant = variant, anchor = look_anchor }
-        Dbg.Notice('Maverick - Searching, Double Press To Cancel', 4)
+        Dbg.Keep('Maverick - Searching, Double Press To Cancel', 4)
         AGLog.Info('mav: search requested (variant %s)', tostring(variant))
     end
 end
@@ -2073,13 +2073,13 @@ local function pick_commit(j)
     local slots = T and T.Slots and T.Slots()
     local e = slots and slots[j]
     if not e then
-        Dbg.Notice('Maverick - That Target Is No Longer In The List', 4)
+        Dbg.Keep('Maverick - That Target Is No Longer In The List', 4)
         cant_do_now()
         return
     end
     local variant, station = Maverick.Variant()
     if not variant then
-        Dbg.Notice('Maverick - No Mavericks Loaded', 4)
+        Dbg.Keep('Maverick - No Mavericks Loaded', 4)
         cant_do_now()
         return
     end
@@ -2095,12 +2095,12 @@ local function pick_commit(j)
     end
     AGLog.Info('mav: slot %d %s: %s (body elevation %.1f deg), variant AGM-65%s station %s', j, tostring(e.alias), aim_text(a), a.body_el, variant, tostring(station))
     if not can_steer(variant) then
-        Dbg.Notice(string.format('Maverick - AGM-65%s Steering Not Measured Yet, Dry Run Slot %d: %s', variant, j, aim_text(a)), 6)
+        Dbg.Keep(string.format('Maverick - AGM-65%s Steering Not Measured Yet, Dry Run Slot %d: %s', variant, j, aim_text(a)), 6)
         cant_do_now()
         return
     end
     if not in_gimbal(a) then
-        Dbg.Notice(string.format('Maverick - Slot %d %s Is Outside The Seeker Limit (%.0f deg, %s)', j, e.alias, gimbal(), aim_text(a)), 7)
+        Dbg.Keep(string.format('Maverick - Slot %d %s Is Outside The Seeker Limit (%.0f deg, %s)', j, e.alias, gimbal(), aim_text(a)), 7)
         cant_do_now()
         return
     end
@@ -2145,7 +2145,7 @@ function Maverick.OnPress(task, kind)
                 return
             end
             if st.job and st.job.search then
-                Dbg.Notice('Maverick - Search Running, Double Press To Cancel', 3)
+                Dbg.Keep('Maverick - Search Running, Double Press To Cancel', 3)
                 return
             end
             start_search(true)
@@ -2175,7 +2175,7 @@ function Maverick.OnPress(task, kind)
             if kind == 'DOUBLE' then
                 end_search('Search Canceled')
             else
-                Dbg.Notice('Maverick - Search Running, Double Press To Cancel', 3)
+                Dbg.Keep('Maverick - Search Running, Double Press To Cancel', 3)
             end
             return
         end
@@ -2188,7 +2188,7 @@ function Maverick.OnPress(task, kind)
         end
         local variant = Maverick.Variant()
         if not variant then
-            Dbg.Notice('Maverick - No Mavericks Loaded', 4)
+            Dbg.Keep('Maverick - No Mavericks Loaded', 4)
             task:CantDo()
             return
         end
@@ -2303,9 +2303,9 @@ ListenTo('agp_mav', 'AGPlusMaverick', function(task, value)
             st.last = nil
             st.bump = { x = 0, y = 0 }
             if st.train then
-                Dbg.Notice('Trim Train On - Slew To A Target, Bump With The Hand Control (ARR Released), Then Seeker > Save Bump', 8)
+                Dbg.Keep('Trim Train On - Slew To A Target, Bump With The Hand Control (ARR Released), Then Seeker > Save Bump', 8)
             else
-                Dbg.Notice('Trim Train Off', 4)
+                Dbg.Keep('Trim Train Off', 4)
             end
             AGLog.Info('mav-trim: training %s', st.train and 'on' or 'off')
             task:Roger()
@@ -2314,11 +2314,11 @@ ListenTo('agp_mav', 'AGPlusMaverick', function(task, value)
             if save_sample() then task:Roger() else task:CantDo() end
         elseif v == 'trimuse' then
             if not st.trim_on and #cur_samples() == 0 then
-                Dbg.Notice('Seeker Trim - No Samples Yet, Train And Save Bumps First', 5)
+                Dbg.Keep('Seeker Trim - No Samples Yet, Train And Save Bumps First', 5)
                 task:CantDo()
             else
                 st.trim_on = not st.trim_on
-                if st.trim_on then show_trim() else Dbg.Notice('Seeker Trim Off', 4) end
+                if st.trim_on then show_trim() else Dbg.Keep('Seeker Trim Off', 4) end
                 AGLog.Info('mav-trim: use %s', st.trim_on and 'on' or 'off')
                 task:Roger()
             end
@@ -2328,14 +2328,14 @@ ListenTo('agp_mav', 'AGPlusMaverick', function(task, value)
                 if math.abs(s - st.bump_deg) < 1e-6 then nxt = BUMP_SIZES[i % #BUMP_SIZES + 1] break end
             end
             st.bump_deg = nxt
-            Dbg.Notice(string.format('Bump Size: %.2f deg', nxt), 3)
+            Dbg.Keep(string.format('Bump Size: %.2f deg', nxt), 3)
             AGLog.Info('mav-trim: bump size %.2f deg', nxt)
             task:Roger()
         elseif v == 'cleartrim' then
             skip_refresh = true
             trim_clear()
             st.last = nil
-            Dbg.Notice('Seeker Trim Cleared', 4)
+            Dbg.Keep('Seeker Trim Cleared', 4)
             task:Roger()
         elseif v == 'toggle' then
             st.on = not st.on
@@ -2349,7 +2349,7 @@ ListenTo('agp_mav', 'AGPlusMaverick', function(task, value)
         elseif v == 'rcstick' then
             local cur = st.rc_stick or Config.MAV_RC_STICK or 0.5
             st.rc_stick = (cur < 0.6) and 1.0 or 0.5
-            Dbg.Notice(string.format('Rate Cal Stick: %.2f', st.rc_stick), 4)
+            Dbg.Keep(string.format('Rate Cal Stick: %.2f', st.rc_stick), 4)
             task:Roger()
         elseif v == 'gimbalcal' then
             skip_refresh = true
@@ -2364,7 +2364,7 @@ ListenTo('agp_mav', 'AGPlusMaverick', function(task, value)
             if st.job and st.job.fovp then fovp_finish('FOV Probe Stopped') else fovp_start() end
             task:Roger()
         elseif v == 'fire' then
-            Dbg.Notice('Command Fire - Jester Auto Not Available, Pilot Commanded Only', 5)
+            Dbg.Keep('Command Fire - Jester Auto Not Available, Pilot Commanded Only', 5)
             task:CantDo()
         elseif v == 'fov' then
             st.fov = (st.fov % #FOVS) + 1
@@ -2377,7 +2377,7 @@ ListenTo('agp_mav', 'AGPlusMaverick', function(task, value)
             task:Roger()
         elseif v == 'hold' then
             st.hold = not st.hold
-            Dbg.Notice(st.hold and 'After A Slew: Hold The Trigger Half Pressed, No Lock Attempt' or 'After A Slew: Release The Trigger To Lock', 5)
+            Dbg.Keep(st.hold and 'After A Slew: Hold The Trigger Half Pressed, No Lock Attempt' or 'After A Slew: Release The Trigger To Lock', 5)
             AGLog.Info('mav: after slew: %s', st.hold and 'hold the trigger' or 'release to lock')
             task:Roger()
         elseif v == 'locknow' then
@@ -2395,7 +2395,7 @@ ListenTo('agp_mav', 'AGPlusMaverick', function(task, value)
                 start_job(nil, nil, true)
                 task:Roger()
             else
-                Dbg.Notice('Maverick - Turn Jester Maverick On And Set DIRECT And TV To Cage', 5)
+                Dbg.Keep('Maverick - Turn Jester Maverick On And Set DIRECT And TV To Cage', 5)
                 task:CantDo()
             end
         elseif v == 'report' then
@@ -2406,7 +2406,7 @@ ListenTo('agp_mav', 'AGPlusMaverick', function(task, value)
                 local p = PROFILES[m.variant]
                 if p then AGLog.Info('mav: station %s AGM-65%s: %s seeker, %s', m.station, m.variant, p.seeker, p.fovs) end
             end
-            Dbg.Notice('Maverick Loadout - ' .. txt, 6)
+            Dbg.Keep('Maverick Loadout - ' .. txt, 6)
             task:Roger()
         else
             task:CantDo()
