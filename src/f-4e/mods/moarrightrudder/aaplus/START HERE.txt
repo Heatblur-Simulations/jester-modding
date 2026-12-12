@@ -6,15 +6,16 @@ JESTER A/A+ 1.0 - INSTALL IN 3 STEPS (about 2 minutes). Close DCS first.
 
 2. Open Saved Games\DCS_F4E\jester\mods\aaplus\Config.lua in Notepad and set Config.SAVED_GAMES (the line marked
    "PATH TO EDIT") to the Saved Games folder, for example C:\Users\Pat\Saved Games. Save.
+   Open beta with the AWACS hook: also change DCS to DCS.openbeta in Config.AWACS_FILE.
 
 3. Start DCS.
 
-OPTIONAL - Options page: drag the folder Mods from "DCS Mods" into Saved Games\DCS (open beta: Saved Games\DCS.openbeta). The page is in Options > Special > Jester A/A+. Changes made on the page apply at the next mission start.
+OPTIONAL - Options page: drag the folder Mods from "DCS Mods" into Saved Games\DCS (open beta: Saved Games\DCS.openbeta). The page is in Options > Special > Jester A/A+. Changes made on the page apply at the next mission start. The page values take effect only with io access for Jester's Lua (see INSTALL.md).
 
 OPTIONAL - AWACS / BRAA / EWRS cues: drag the folder Scripts from "_EXTRA (DCS Scripts)" into Saved Games\DCS too
 (open beta users: Saved Games\DCS.openbeta). AWACS cues also need io access for Jester's Lua; INSTALL.md explains
 the security trade-off before the choice is made.
 
-UPDATING: copy Config.lua somewhere safe, drag the folder in again (Copy and Replace), put the saved Config.lua back and copy any new keys from the new file into it.
+UPDATING: copy Config.lua somewhere safe, drag the folders "aaplus" and "init" in again (Copy and Replace), put the saved Config.lua back and copy any new keys from the new file into it.
 REMOVING: delete Saved Games\DCS_F4E\jester\mods\init\aaplus.
 The user guide and the technical manual are the PDFs in this folder. INSTALL.md has the details and troubleshooting.

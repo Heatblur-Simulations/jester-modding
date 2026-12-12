@@ -26,7 +26,7 @@ invariants below and the regression sequence before it is deployed. Update this 
 - Cues.lua: the cue list (RWR emitters, stock-BRAA `awacs`, EWRS groups `ewrs:N`, IFF orphans, CURSOR). A cue is
   "satisfied" when a matching real track exists. Also: `Cues.Threat` (search order), the EWRS-to-RWR merge, the
   stepping order for the context button, the gimbal check in `Cues.Best`.
-- Awacs.lua: contacts read from stock's BRA message and the EWRS picture (hook file). Per contact: position, altitude,
+- Awacs.lua: contacts read from stock's BRAA message and the EWRS picture (hook file). Per contact: position, altitude,
   type, the aspect word, and (from successive reports of the same group) velocity and closure. `Awacs.ThreatInfo`
   (range, aspect, closure, time to merge), `Awacs.TypeClass`, `Awacs.TakeCue` (stock reply), `Awacs.TakeEwrsGroups`
   (EWRS groups), `Awacs.Elevation(cue)` (elevation for the search; a cursor cue snaps only within about 10 deg of
@@ -258,7 +258,7 @@ focus; 7-9 are cue order and stepping (EWRS needs the scripted AWACS picture on)
    0.59 between searches.
 7. Threat order: an RWR emitter ahead, and BRAA calls on a different bogey. Far (30+ NM) or cold: the emitter is
    searched first (`cue: searching rwr:... first`, BRAA listed as `waiting`). Closing fast inside about 15-20 NM: the
-   BRAA wins. Turn the BRAA contact outside 58 deg: `outside the gimbal limits`, no search; turn back: it is searched.
+   BRAA wins. Turn the BRAA contact outside 60 deg: `outside the gimbal limits`, no search; turn back: it is searched.
 8. Stepping: an RWR emitter on a bearing with an EWRS group in the same sector, plus a second EWRS group elsewhere.
    Setup used (needs the EWRS text; `aad_ewrs_emulator.lua` in a MISSION START DO SCRIPT sends it every 20 s from the red aircraft):
    group A at 010 deg / 40 NM / 20,000 ft inbound with its radar on, group B at 330 deg / 35 NM / 20,000 ft with its radar off, a

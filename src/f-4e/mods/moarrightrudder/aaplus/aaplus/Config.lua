@@ -34,7 +34,7 @@ Config.ADOPT_PLAYER_LOCK = true  -- keep a lock the player made with the HCU ins
 Config.RELEASE_HOLD_S = 4        -- after a context press in the lock state, a lock is not adopted again for this long (lets the unlock go through)
 Config.FAST_LOCK = true          -- context-button lock starts silently and outranks scan tasks; the stable-lock call follows the lock
 Config.LOCK_PRIORITY = 1.5       -- task priority of the lock phase (scan work is 1, countermeasures 2, missile calls 3)
-Config.FIX_NEXT_BANDIT = true    -- short press cycles bandits in priority order, not pairs() order
+Config.FIX_NEXT_BANDIT = true    -- short press steps through contacts left to right, not pairs() order
 
 -- Phase 3: contact picture and threat scoring.
 Config.THREAT_SORT = true         -- stock priority comparison follows the threat score
@@ -176,11 +176,11 @@ Config.CUE_NEEDS_HELD = { RWR = true, AWACS = true }  -- these cues end only whe
 Config.CUE_TRACK_MAX_AGE_S = 30      -- a radar return older than this (last hit) no longer satisfies a cue
 Config.AWACS_NEAR_HOLD_S = 45        -- a stock report for a FARTHER group, far from the current cue, is ignored while that cue was refreshed this recently
 Config.SEARCH_STALE_TRACK_S = 12     -- a track near the cue seen this recently steers the cursor's bearing during the sweep
-Config.AWACS_NEW_CUE_NM = 8          -- a new BRA report this far from the one being searched restarts the search there
+Config.AWACS_NEW_CUE_NM = 8          -- a new BRAA report this far from the one being searched restarts the search there
 Config.AWACS_ONE_GAIN = true         -- a search on a reported contact keeps one gain (up if the contact is above you, down if below) on every bar
 Config.SEARCH_SKIP_AUTOGAIN = true    -- experiment: stock's auto-gain / clutter-range phase is skipped for the whole search while our gain is set (not only after the handover)
 Config.SEARCH_FOCUS_FOUND = true      -- a contact the search found is focused at any range (stock focuses only inside about 30 NM)
-Config.AWACS_CUES = true             -- a stock BRA reply becomes a search cue: radar range and cursor go to the contact
+Config.AWACS_CUES = true             -- a stock BRAA reply becomes a search cue: radar range and cursor go to the contact
 Config.AWACS_GROUP_ALT_DEG = 2.0       -- contacts further apart vertically than this many degrees (one radar bar) at their range are separate groups
 Config.AWACS_GROUP_ALT_MIN_FT = 3000    -- ... but never closer than this (altitude reports are in 1000 ft steps)
 Config.AWACS_GROUP_ALT_MAX_FT = 12000   -- ... or further than this
