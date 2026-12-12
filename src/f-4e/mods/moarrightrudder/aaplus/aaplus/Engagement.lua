@@ -69,7 +69,9 @@ function Engagement.Update()
 
     if old == Engagement.BFM and Config.BFM_ENABLED then
         -- Stay in BFM until one of the exit conditions has held long enough.
-        if nm and nm <= Config.BFM_EXIT_NM then far_since = nil elseif not far_since then far_since = now end
+        -- At least 1 NM beyond the entry range, so a range set above BFM_EXIT_NM does not toggle the mode.
+        local exit_nm = math.max(Config.BFM_EXIT_NM, Config.BFM_RANGE_NM + 1)
+        if nm and nm <= exit_nm then far_since = nil elseif not far_since then far_since = now end
         if cage or merged then cage_lost_since = nil elseif not cage_lost_since then cage_lost_since = now end
         local leave = (far_since and now - far_since >= Config.BFM_EXIT_S)
             or (cage_lost_since and now - cage_lost_since >= Config.BFM_CAGE_LOST_S)

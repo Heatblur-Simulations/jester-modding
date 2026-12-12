@@ -61,6 +61,7 @@ Config.W = {
 
 -- Phase 4: cues and directed search.
 Config.SEARCH_ENABLED = true
+Config.SEARCH_HOOKS = true          -- internal, leave true: keeps lock preparation and hand-back working when a search option is off
 Config.LOG_CUE_DEBUG = false        -- log radar_targets every 2 s while any exist (turn off before shipping)
 Config.CONTEXT_SEARCH = true        -- context-button short press steps through cues / starts a search
 Config.AUTO_SEARCH = true           -- AUTO mode starts a search for RWR and IFF cues by itself
@@ -137,7 +138,7 @@ Config.SEARCH_CENTER_DEG = 1.0      -- pilot elevation within this of level coun
 Config.SEARCH_HOLD_AUTOFOCUS = true   -- hold off stock's auto-focus while more emitters than tracks remain
 Config.SEARCH_AUTOFOCUS_FLOOR_NM = 10  -- ... unless the nearest group is already closer than this
 Config.SEARCH_AUTOFOCUS_MAX_S = 45     -- ... and never for longer than this in one search
-Config.CUE_START_AZ = 58            -- a search only starts on a cue within this angle of the nose
+Config.CUE_START_AZ = 60            -- a search only starts on a cue within this angle of the nose
 Config.CUE_MAX_AZ = 62              -- a search ends when the cue swings past this (radar gimbal limit)
 Config.TRACK_MEMORY_S = 30          -- a track seen this recently still counts, even when off the scope
 Config.SEARCH_RESUMES = 3           -- times a search resumes for more emitters after a catch
@@ -201,7 +202,6 @@ Config.PILOT_SLEW_DIFF = 0.06       -- cursor held this far (-1..1 units) from t
 Config.SEARCH_AZ_TOLERANCE = 15     -- a new contact this close to the cue bearing ends the search
 Config.SEARCH_RECENTER_DEG = 1.5    -- a contact found on a bar this far (deg) from its real elevation gets the beam pointed at it before the handover
 Config.SEARCH_RECENTER_HOLD_S = 3.5 -- ... and waits up to this long for a fresh paint
-Config.SEARCH_HOLD_S = 120               -- sideways cursor bump (the last movement before the cursor stops): the first pauses the elevation scan where it is, the next centers the elevation; held this long, no up/down scan. A vertical bump resumes scanning.
 Config.EXTRAP_MAX_S = 10             -- a held contact's position is carried forward (bearing drift, closure) for at most this long between paints
 Config.SEARCH_HOLD_LONG_NM = 20     -- a find farther than this gets the long hold (beam and cursor kept on it, focus at SEARCH_FOCUS_HITS or on the call-out)
 Config.SEARCH_HOLD_FAR_S = 60       -- contact beyond STOCK_FOCUS_NM (stock will not focus it yet): keep the beam on it this long for stock to call it out and focus it; then Jester focuses it

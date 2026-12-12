@@ -191,7 +191,7 @@ end
 function Director:RunCues()
     if self.mode == 'OFF' then
         Search.Stop('mode off')
-        Search.GainHoldUpdate()
+        Search.GainHoldUpdate(true)
         pcall(Cues.Debug)
         return
     end

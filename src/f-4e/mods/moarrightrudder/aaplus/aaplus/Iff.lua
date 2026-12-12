@@ -113,7 +113,7 @@ local function press(reason, now)
 end
 
 function Iff.Update()
-    if not Config.IFF_PERIODIC then return end
+    if not (Config.IFF_PERIODIC or Config.IFF_ON_NEW_CONTACT or Config.IFF_ON_LOCK) then return end
     local now = now_seconds()
     if now < last_t then last_t = -1e9 end            -- a mission restart
     pcall(probe_knobs)
@@ -132,7 +132,10 @@ function Iff.Update()
     local minhits = Config.IFF_MIN_HITS or 2
     local forget = Config.IFF_NEW_FORGET_S or 60
     for id, t in pairs(radar_targets or {}) do
-        if type(id) == 'number' and type(t) == 'table' and (t.number_of_hits or 0) >= minhits then
+        -- A radar contact need not be a plain Lua table, so read the hit count without testing its type.
+        local okh, hits = pcall(function() return t.number_of_hits end)
+        if type(id) == 'number' and okh and (tonumber(hits) or 0) >= minhits then
+            if not known[id] then AADLog.Info('IFF: radar contact %s seen, %s hits, value type %s', tostring(id), tostring(hits), type(t)) end
             n = n + 1
             local seen = known[id]
             if not seen or now - seen > forget then new_id = new_id or id end
@@ -148,7 +151,7 @@ function Iff.Update()
     local want
     if new_lock and Config.IFF_ON_LOCK then want = 'lock ' .. tostring(lid)
     elseif new_id and Config.IFF_ON_NEW_CONTACT then want = 'new contact ' .. tostring(new_id)
-    elseif now - last_t >= (Config.IFF_PERIOD_S or 15) then want = 'periodic' end
+    elseif Config.IFF_PERIODIC and now - last_t >= (Config.IFF_PERIOD_S or 15) then want = 'periodic' end
     want = want or pending
     if not want then return end
 

@@ -242,7 +242,8 @@ local function put_back_left_knob()
     end
 end
 
-function Search.GainHoldUpdate()
+-- off: the mode is OFF. Release anything held and leave stock's focus and gain alone.
+function Search.GainHoldUpdate(off)
     if Search.postlock and now_seconds() > Search.postlock.until_t then Search.postlock = nil end
     if Search.prep then
         local okp, errp = pcall(Search.PrepUpdate)
@@ -254,7 +255,8 @@ function Search.GainHoldUpdate()
     -- Stock keeps its focus on a contact that has left the scope (gimbal exit, lost paint) forever, so the radar stays
     -- narrow on the spot where it vanished and no search is ever requested. After FOCUS_RELEASE_LOST_S unseen, with no
     -- lock, drop the focus and highlight so stock's normal scan resumes (a context double press does the same by hand).
-    if Search.phase == 'idle' and not Search.prep then
+    if off then release_gain_hold('mode off') end
+    if not off and Search.phase == 'idle' and not Search.prep then
         pcall(function()
             local St = stock()
             local f = St and St.target_to_focus_on
@@ -274,7 +276,10 @@ function Search.GainHoldUpdate()
     if Search.left_knob_at and Search.phase == 'idle' and not gh and now_seconds() - Search.left_knob_at > 3 then
         put_back_left_knob()
     end
-    if not gh then return start_follow_hold() end
+    if not gh then
+        if off then return end
+        return start_follow_hold()
+    end
     local now = now_seconds()
     if Search.phase ~= 'idle' then return release_gain_hold('search active') end
     -- No time limit: the gain is held for as long as the contact is worked (focus / lock / highlight). It is released
@@ -650,6 +655,7 @@ end
 
 local last_cannot_log = -1e9
 function Search.Start(cue, opts)
+    if not Config.SEARCH_ENABLED then return false end
     local can, why = Search.CanStart()
     if not can then
         local now = now_seconds()
@@ -1589,7 +1595,7 @@ end
 function Search.Install(Fixes)
     Patches.Install('search_hooks', function()
         local Radar = require('radar.Radar')
-        Fixes.Wrap(Radar, 'FindNextPhase', 'SEARCH_ENABLED', function(original)
+        Fixes.Wrap(Radar, 'FindNextPhase', 'SEARCH_HOOKS', function(original)
             local ok, err = pcall(Search.Step)
             if not ok then
                 AADLog.Info('search step error: %s', tostring(err))
@@ -1605,7 +1611,7 @@ function Search.Install(Fixes)
         -- handover. While the look-up gain is held the phase is skipped; it changes nothing else (no phase change, no result).
         local Phases = require('radar.Phases')
         local skipped = 0
-        Fixes.Wrap(Phases, 'AdjustGain', 'SEARCH_ENABLED', function(original, ...)
+        Fixes.Wrap(Phases, 'AdjustGain', 'SEARCH_HOOKS', function(original, ...)
             -- Experiment (SEARCH_SKIP_AUTOGAIN): also skip it while a search runs with one of our gains set. Stock calls it
             -- at every band start with that band's range, and it also sets the radar's clutter interest range, which
             -- may be what makes the picture go noisy and clean from one band to the next.
@@ -1620,7 +1626,7 @@ function Search.Install(Fixes)
             end
             return original(...)
         end)
-        Fixes.Wrap(UserActions, 'ScanZone', 'SEARCH_ENABLED', function(original, task, range, altitude, is_relative)
+        Fixes.Wrap(UserActions, 'ScanZone', 'SEARCH_HOOKS', function(original, task, range, altitude, is_relative)
             pcall(function()
                 if range and altitude then
                     Search.pilot_elev = { range_nm = range:ConvertTo(NM).value, alt_ft = altitude:ConvertTo(ft).value,
@@ -1631,7 +1637,7 @@ function Search.Install(Fixes)
             end)
             return original(task, range, altitude, is_relative)
         end)
-        Fixes.Wrap(UserActions, 'HandleContextActionScan', 'CONTEXT_SEARCH', function(original, task, action_type)
+        Fixes.Wrap(UserActions, 'HandleContextActionScan', 'SEARCH_HOOKS', function(original, task, action_type)
             if rcfg.context_action_type.LONG ~= nil and action_type == rcfg.context_action_type.LONG then
                 local ok, used = pcall(function()
                     if Search.prep then Search.PrepFire('second long press') return true end
@@ -1647,14 +1653,14 @@ function Search.Install(Fixes)
                 local ok, err = pcall(function() require('aaplus.Modes').ContextDouble() end)
                 if not ok then AADLog.Info('context double error: %s', tostring(err)) end
             end
-            if action_type == rcfg.context_action_type.SHORT then
+            if action_type == rcfg.context_action_type.SHORT and Config.CONTEXT_SEARCH and Config.SEARCH_ENABLED then
                 local ok, used = pcall(Search.ContextShort, task)
                 if not ok then AADLog.Info('context short error: %s', tostring(used)) end
                 if ok and used then return end
             end
             return original(task, action_type)
         end)
-        Fixes.Wrap(Radar, 'UpdateTargetHighlight', 'SEARCH_ENABLED', function(original)
+        Fixes.Wrap(Radar, 'UpdateTargetHighlight', 'SEARCH_HOOKS', function(original)
             original()
             local ok, err = pcall(Search.HoldCursor)
             if not ok then

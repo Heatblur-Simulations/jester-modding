@@ -490,7 +490,7 @@ end
 -- aircraft). Returns up to Config.EWRS_MAX_CUES groups, highest threat first, inside the gimbal limits before the
 -- rest: { az, range_nm, alt_ft, type, contact = lead contact, n = members, score }. Nil when there is no new picture.
 function Awacs.TakeEwrsGroups()
-    if not (Awacs.Enabled() and Config.AWACS_CUES and Config.AWACS_EWRS_CUES) then
+    if not (Awacs.Enabled() and Config.AWACS_EWRS_CUES) then
         for _, c in ipairs(Awacs.contacts) do if c.src == 'ewrs' then c.fresh = false end end
         return nil
     end
