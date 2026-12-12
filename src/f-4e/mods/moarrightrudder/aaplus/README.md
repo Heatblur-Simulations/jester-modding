@@ -1,7 +1,7 @@
 # Jester A/A+
 
 Version 1.0 (see `CHANGELOG.md`).
-User guide: `Jester-AAplus-User-Guide.pdf`.
+User guide: `Jester-AAplus-User-Guide.pdf`. Technical manual: `Jester-AAplus-Technical-Manual.pdf`.
 
 An additive Jester AI mod for the DCS F-4E (Heatblur). It never replaces a stock Jester file; delete `mods\init\aaplus` to switch it off.
 
@@ -10,7 +10,8 @@ Close DCS first. `Saved Games` is the folder that holds `DCS` (or `DCS.openbeta`
 
 1. Open `Saved Games\DCS_F4E\jester\mods` (create the folders if they do not exist) and drag the folders `aaplus` and `init` from this download into it. Choose Copy and Replace when Windows asks; the folders merge and only A/A+ files are added.
 2. Open `Saved Games\DCS_F4E\jester\mods\aaplus\Config.lua` and set `Config.SAVED_GAMES` (the line marked "PATH TO EDIT") to your Saved Games folder, for example `C:\Users\Pat\Saved Games` or `A:\Saved Games`. It is the only path to edit.
-3. Start DCS. (LShift+R restarts the mission and reloads Jester's Lua.)
+3. Optional: the Options page. Drag the folder `Mods` from `DCS Mods` into `Saved Games\DCS` (`Saved Games\DCS.openbeta` for open beta) and choose Copy and Replace. The page is in Options > Special > Jester A/A+.
+4. Start DCS. (LShift+R restarts the mission and reloads Jester's Lua.)
 
 Check: start an F-4E mission and open the Jester wheel: Radar > A/A Plus. `INSTALL.md` has the full check, the optional AWACS hook, updating, removing and troubleshooting.
 
@@ -22,7 +23,7 @@ Jester runs the radar the way a WSO would for air-to-air, instead of waiting to 
 - **Periodic IFF:** he presses the IFF challenge every 15 s while the radar is the picture on the scope (with or without contacts), and at once on a new contact and on a lock. Not in BFM (it has its own IFF on lock), not with the radar off or in standby, and not while the scope shows the Pave Spike, a Maverick or other video. `Config.IFF_PERIODIC = false` turns it off.
 - **Heads out:** stock's background scan stands still inside 5 NM (TRANSITION / BFM).
 - **Three modes** (Radar menu on the Jester wheel > A/A Plus):
-  - UNIFIED (default): Jester searches on his own, slewing the cursor gives you control, a context double-press hands it back.
+  - UNIFIED (default): Jester searches on his own, slewing the cursor gives you control, a context double-press hands it back. The cursor also goes back to Jester when the radar leaves the A/A context (Dive Toss, Dive Laydown or another A/G mode).
   - PILOT: you drive the cursor and scan.
   - OFF: stock behavior.
 
@@ -34,13 +35,16 @@ Without this, A/A+ still works from the RWR and the cursor; the AWACS feature st
 2. **Input/output access.** Jester's Lua must be allowed to read that file (the `io` library). DCS removes `io` from mission scripts in `<DCS install>\Scripts\MissionScripting.lua` (the `sanitizeModule('io')` line). Commenting that line out gives `io` to every mission script, which is a security risk if you load missions you do not trust, and a DCS update puts the line back. Your call.
 
 ## Settings
-All in `mods\aaplus\Config.lua`; most settings are commented. The ones people change: `DEFAULT_MODE`, the `SEARCH_*` band sizes and dwell times, `SEARCH_UP_GAIN` / `SEARCH_DOWN_GAIN` / `SEARCH_UNKNOWN_GAIN`, `SEARCH_BUMP_LAPS`. `LOG_TO_FILE` (off) writes `aaplus.log` for bug reports.
+The main settings are on the Options page (Options > Special > Jester A/A+): mode, search, AWACS and EWRS, BFM, IFF and logging. A change applies at the next mission start, and DCS does not need a restart for it. Everything is in `mods\aaplus\Config.lua`; most settings are commented. A setting taken off the page returns to its `Config.lua` value.
+
+The rest of this section lists the `Config.lua` settings. The ones people change: `DEFAULT_MODE`, the `SEARCH_*` band sizes and dwell times, `SEARCH_UP_GAIN` / `SEARCH_DOWN_GAIN` / `SEARCH_UNKNOWN_GAIN`, `SEARCH_BUMP_LAPS`. `LOG_TO_FILE` (off) writes `aaplus.log` for bug reports.
 
 ## Uninstall
-Delete `mods\init\aaplus` (stops it loading). Delete `mods\aaplus` to remove it completely. Delete the hook file to stop the AWACS log.
+Delete `mods\init\aaplus` (stops it loading). Delete `mods\aaplus` to remove it completely. Delete `Mods\Tech\JesterAAPlus` from the DCS folder in Saved Games to remove the Options page. Delete the hook file to stop the AWACS log.
 
 ## Notes
 - `Jester-AAplus-User-Guide.pdf` is the user guide: how the mod works, what to expect in the sim, and its limits.
+- `Jester-AAplus-Technical-Manual.pdf` is the technical manual: the data the mod uses, every setting, the log lines and example testing data.
 - Needs Jester's Lua to be able to load the mod folder (any Jester version with the `mods\init` mechanism).
 - `mods\aaplus\DESIGN.md` is the developer document: invariants, the test sequence, the change history.
 - It does not touch Jester Survivability and needs nothing from it.

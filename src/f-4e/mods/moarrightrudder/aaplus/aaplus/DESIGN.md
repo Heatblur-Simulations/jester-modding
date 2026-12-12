@@ -233,6 +233,13 @@ Cues
   below level). RWR and BRAA cues (Director starts them with no `dir`) and cues with a known elevation are unchanged. Log line
   `search: bump up|down: N lap(s) of level then M band(s) ... only`; the cursor log says `bump up|bump down|no bump, up`.
   `vert_dir` is the last vertical move and is not cleared between searches.
+- C13. Pilot cursor ownership is an A/A rule (11 Dec 2026). Outside the A/A radar context (Dive Toss, Dive Laydown or any other A/G mode that ranges with the
+  radar) stock owns the cursor: `Modes.CursorGate` returns false and clears its state, so stock's `MoveRadarCursor` Tick runs and can range and lock
+  terrain. UNIFIED with the pilot holding the cursor hands it back to Jester the moment the radar leaves A/A (`Modes.CursorGate` and
+  `Modes.Update`, log `unified: Jester has the cursor back (left the A/A context)`); the 90 s idle timer cannot do this, because `Modes.Update` returns
+  early while the radar is not ready, which is outside A/A. PILOT mode passes stock through outside A/A (log `cursor: outside the A/A context, stock has
+  the cursor`, once per stay) and takes the cursor again on return to A/A. An unknown context (`current_context_mode` nil) counts as not outside.
+  Found from a user report: after slewing the cursor in A/A, Dive Toss showed a radar in standby, a long delay after the context press and no lock.
 
 ## Regression sequence (replay after every change; paste the log lines that fail)
 
@@ -284,6 +291,12 @@ focus; 7-9 are cue order and stepping (EWRS needs the scripted AWACS picture on)
     angles 0, 3.5 ... 17.5, 0, 3.5 ... 17.5 and no negative angle. Repeat with a bump down: 0, -2.5 ... -10, twice, no positive angle.
     First search of the mission with no bump: `no bump, up` and the full pattern (up then down). A bandit on the wrong side is NOT found
     (by design).
+
+15. Cursor handback outside A/A (C13; added and flown 11 Dec 2026, passed). UNIFIED: in A/A slew the cursor by hand (`unified: the pilot has the cursor (stick input)`),
+    then switch the radar to Dive Toss, and again to Dive Laydown (or another A/G radar-ranging mode), without a double press and without waiting 90 s. Expect
+    `unified: Jester has the cursor back (left the A/A context)` within a second, then Jester ranges and locks terrain on the context press, the radar leaves
+    standby, the pipper gives its tone. Back in A/A the status reads `Jester`. Repeat in PILOT mode: expect `cursor: outside the A/A context, stock has the
+    cursor` once, Dive Toss works, and back in A/A the pilot owns the cursor again (slew still cancels a scan).
 
 Pass means: the knob never reads stock between steps 1 and 6 except after the stated release.
 
