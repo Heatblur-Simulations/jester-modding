@@ -1,7 +1,7 @@
 # Jester A/G+
 
 Version 1.1.0 (see `CHANGELOG.md`).
-User guide: `Jester-AGplus-User-Guide.pdf`.
+User guide: `Jester-AGplus-User-Guide.pdf`. Technical manual: `Jester-AGplus-Technical-Manual.pdf`.
 
 An additive Jester AI mod for the DCS F-4E (Heatblur). It never replaces a stock Jester file; delete `mods\init\agplus` to switch it off.
 

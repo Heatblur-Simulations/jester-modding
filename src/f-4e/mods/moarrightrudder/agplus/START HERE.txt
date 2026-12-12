@@ -28,4 +28,4 @@ CHECK: start an F-4E mission, wait ten seconds, open the Jester wheel: Air To Gr
 
 UPDATING: first copy Config.lua somewhere safe. Drag agplus, init, Scripts and Mods in again, choose Replace, then put the saved Config.lua back.
 REMOVING: delete Saved Games\DCS_F4E\jester\mods\init\agplus, and the A/G+ line from Export.lua.
-More detail and troubleshooting: INSTALL.md.
+The user guide and the technical manual are the PDFs in this folder. INSTALL.md has the details and troubleshooting.
