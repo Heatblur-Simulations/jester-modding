@@ -342,7 +342,7 @@ local function rwr_scan()
             end
             if not hour then
                 for _, c in ipairs(list) do
-                    if c.category_1 == 'air' and c.hour and not c.known_friendly then hour, src = tonumber(c.hour), 'launch tone, RWR air emitter' break end
+                    if c.category_1 == 'airborne' and c.hour and not c.known_friendly then hour, src = tonumber(c.hour), 'launch tone, RWR air emitter' break end
                 end
             end
             if not hour then hour, src = 12, 'launch tone, default' end
@@ -373,7 +373,7 @@ local function rwr_scan()
         end
         -- An aircraft emitter showing a launch is an active missile heading for you (AIM-54, AIM-120, R-77 ...): the missile is not
         -- visible yet, so answer at once with the heads-up and one chaff program, unless a missile track has just dispensed.
-        if c.activity == 'launch' and c.category_1 == 'air' and not c.known_friendly then
+        if c.activity == 'launch' and c.category_1 == 'airborne' and not c.known_friendly then
             local w = rwr_watch[c.id]
             if not w then w = { first = now, bursts = 0, last = -999 } rwr_watch[c.id] = w end
             w.seen = now
@@ -400,10 +400,12 @@ local function rwr_scan()
             if c.category_1 == 'surface' and not c.known_friendly and not sam_tracked_recently(now)
                 and now - w.first >= Tempo.RWR.first_s and now - w.last >= Tempo.RWR.repeat_s and w.bursts < Tempo.RWR.max_bursts then
                 if Tempo.RWR.warn then say_headsup_now(c.hour) end
-                if burst('chaff', string.format('RWR SAM launch %s, burst %d, %.0f s since launch', tostring(c.type_1), w.bursts + 1, now - w.first)) then
-                    w.bursts = w.bursts + 1
-                    w.last = now
+                -- The warning counts even when dispensing is not allowed and no chaff goes out, so it is not repeated.
+                if not burst('chaff', string.format('RWR SAM launch %s, burst %d, %.0f s since launch', tostring(c.type_1), w.bursts + 1, now - w.first)) then
+                    log('RWR SAM launch: warned once, no chaff sent')
                 end
+                w.bursts = w.bursts + 1
+                w.last = now
             end
         end
     end
@@ -855,6 +857,24 @@ function Tempo.Install()
     -- DEBUG_SIGHT_ALL = true sights every missile inside the limit whatever its size, plume or the cockpit structure.
     local eyes_first = {}      -- when each missile first came inside the visibility limit (for the reaction delay)
     local burn_seen = {}       -- when each missile's motor was last seen burning (for the smoke trail)
+    -- SAM timing applies to a missile that came from the ground, meaning no launching aircraft: by the object feed when it tracks
+    -- the missile, else by the shooter search over the aircraft Jester knows. A SAM type name also counts.
+    local from_ground = {}     -- shooter search results, by missile
+    local sight_logged = {}
+    local function ground_launched(cfg, contact, key, range_m, t)
+        if cfg.IsSam(contact) then return true, 'type name' end
+        local tr = tracked[key]
+        if tr and not tr.ignore then return tr.sam and true or false, 'missile track' end
+        local F = cfg.FEED
+        for _, o in pairs(tracked) do
+            if o.feed and not o.ignore and o.rng and o.seen and t - o.seen < 1 and F and math.abs(o.rng - range_m) < F.match_m then
+                return o.sam and true or false, 'object feed'
+            end
+        end
+        if from_ground[key] == nil then from_ground[key] = cfg.FindShooter(contact) == nil end
+        return from_ground[key], 'shooter search'
+    end
+
     if type(Eyes.IsContactVisible) == 'function' and not rawget(_G, 'CMT_EYES3_WRAPPED') then
         local orig_visible = Eyes.IsContactVisible
         Eyes.IsContactVisible = function(self, contact, ...)
@@ -865,17 +885,25 @@ function Tempo.Install()
                 if cfg and contact:Is(Labels.missile) then
                     local mode = cfg.DEBUG_SIGHT_ALL and 'all' or cfg.MISSILE_VISION
                     local d = contact.polar_ned.length:ConvertTo(NM).value
-                    local lim = cfg.IsSam(contact) and cfg.SAM.visible_nm or cfg.AIR.visible_nm
                     local key = contact.true_id or contact
                     local t = now_seconds()
                     if contact.active_missile_plume then burn_seen[key] = t end
                     local smoke_s = (cfg.FEED and cfg.FEED.smoke_s) or 10
                     local trail = contact.active_missile_plume or (burn_seen[key] ~= nil and t - burn_seen[key] <= smoke_s)
-                    if (mode == 'all' or (mode == 'plume' and trail))
-                        and d <= lim and (mode == 'all' or not self:IsOccludedByCockpit(contact.polar_body)) then
-                        -- noticed only after the reaction delay for its range, counted from when it came inside the limit
-                        eyes_first[key] = eyes_first[key] or t
-                        if t - eyes_first[key] >= react_delay(d, cfg.IsSam(contact)) then seen = true end
+                    if mode == 'all' or (mode == 'plume' and trail) then
+                        local sam, how = ground_launched(cfg, contact, key, d * 1852, t)
+                        local lim = sam and cfg.SAM.visible_nm or cfg.AIR.visible_nm
+                        if d <= lim and (mode == 'all' or not self:IsOccludedByCockpit(contact.polar_body)) then
+                            -- noticed only after the reaction delay for its range, counted from when it came inside the limit
+                            eyes_first[key] = eyes_first[key] or t
+                            if t - eyes_first[key] >= react_delay(d, sam) then
+                                seen = true
+                                if not sight_logged[key] then
+                                    sight_logged[key] = true
+                                    log('eyes: missile sighted at %.1f NM after %.1f s, %s timing (%s)', d, t - eyes_first[key], sam and 'SAM' or 'aircraft', how)
+                                end
+                            end
+                        end
                     end
                 end
             end)
@@ -994,7 +1022,7 @@ function Tempo.Install()
                             sname, sdist, az and string.format('%.0f', az) or '-', launch_nm, tti0, tostring(radar_on),
                             tr.sam and 'ground launch' or (tr.watched and 'long-range, watched' or 'close, immediate'), tostring(tr.kind))
                         if tr.sam and guidance ~= 'ir' and not friendly then
-                            pcall(function() ground_launch_call(self:AzimuthToHour(self:GetAzimuth(contact)), 'eyes', tostring(contact.type or '')) end)
+                            pcall(function() ground_launch_call(clock_of(self:GetAzimuth(contact):ConvertTo(deg).value), 'eyes', tostring(contact.type or '')) end)
                         end
                     end
                     tr.seen = now
@@ -1045,7 +1073,7 @@ function Tempo.Install()
                     if warn_tti and not friendly and not tr.warned and closing and miss_m < allow_miss
                         and tti <= warn_tti and (sam or not in_rear_sector(contact)) then
                         tr.warned = true
-                        say_headsup_now(self:AzimuthToHour(self:GetAzimuth(contact)))
+                        say_headsup_now(clock_of(self:GetAzimuth(contact):ConvertTo(deg).value))
                         log('heads-up call at tti %.0f s', tti)
                     end
 
@@ -1066,8 +1094,8 @@ function Tempo.Install()
                                 log('warning call skipped, heads-up already given (+%.2f s since seen)', now - tr.first)
                             else
                                 log('warning call at +%.2f s since seen', now - tr.first)
-                                if tr.watched and not tr.sam then say_launch_now(self:AzimuthToHour(self:GetAzimuth(contact)))
-                                else say_headsup_now(self:AzimuthToHour(self:GetAzimuth(contact))) end   -- close shot or SAM: defend now
+                                if tr.watched and not tr.sam then say_launch_now(clock_of(self:GetAzimuth(contact):ConvertTo(deg).value))
+                                else say_headsup_now(clock_of(self:GetAzimuth(contact):ConvertTo(deg).value)) end   -- close shot or SAM: defend now
                             end
                         elseif now - first_seen[id] > Tempo.REEVAL_S then
                             table.insert(self.known_missiles, id)       -- not a threat to us
