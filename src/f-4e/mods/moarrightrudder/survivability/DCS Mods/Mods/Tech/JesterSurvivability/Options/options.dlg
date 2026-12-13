@@ -140,7 +140,7 @@ dialog = {
 						["zindex"] = 0,
 						["state"] = false,
 						["text"] = "$JESTERSURVIVABILITY_RWRWARN",
-						["tooltip"] = "Jester makes the \"singer\" call when the RWR shows a SAM launch.",
+						["tooltip"] = "Jester calls \"missile missile missile\" when the RWR shows a SAM launch.",
 						["tabOrder"] = 5,
 					},
 					["skin"] = CheckBoxSkin,

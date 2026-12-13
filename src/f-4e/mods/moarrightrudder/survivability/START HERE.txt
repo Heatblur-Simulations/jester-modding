@@ -11,16 +11,17 @@ JESTER SURVIVABILITY 1.1 - INSTALL IN 3 STEPS (about 2 minutes). Close DCS first
 
 This covers IR missiles and visible SAMs.
 
-OPTIONAL - Options page: drag the folder Mods from "DCS Mods" into Saved Games\DCS (open beta: Saved Games\DCS.openbeta). The page is in Options > Special > Jester Survivability. Changes made on the page apply at the next mission start.
+OPTIONAL - Options page: drag the folder Mods from "DCS Mods" into Saved Games\DCS (open beta: Saved Games\DCS.openbeta). The page is in Options > Special > Jester Survivability. Changes made on the page apply at the next mission start and replace the Config.lua values. The page needs step 2, and io access for Jester's Lua (INSTALL.md explains the security trade-off).
 
-OPTIONAL - radar-guided missiles (AIM-7, R-27R and similar) need the object feed:
+OPTIONAL - semi-active radar missiles (AIM-7, R-27R and similar) need the object feed:
  a) Drag the folder Scripts from "_EXTRA (DCS Scripts)" into Saved Games\DCS (open beta users: Saved Games\DCS.openbeta).
  b) Add this one line at the END of Saved Games\DCS\Scripts\Export.lua (create the file if there is none; do not replace an
-    existing one):
+    existing one; open beta users: Saved Games\DCS.openbeta\Scripts\Export.lua):
       pcall(function() local l=require("lfs"); dofile(l.writedir()..[[Scripts\SurvFeed.lua]]) end)
  c) Jester's Lua also needs io access to read the feed; INSTALL.md explains the security trade-off before the choice is made.
- d) Restart DCS.
+ d) Open beta users only: in Config.lua, change the folder DCS to DCS.openbeta in Config.FEED.path.
+ e) Restart DCS.
 
-UPDATING: copy Config.lua somewhere safe, drag the folder in again (Copy and Replace), put the saved Config.lua back and copy any new keys from the new file into it. Replace SurvFeed.lua and restart DCS completely.
-REMOVING: delete Saved Games\DCS_F4E\jester\mods\init\survivability.
+UPDATING: an update overwrites Config.lua. Copy Config.lua somewhere safe, drag the folders in again (Copy and Replace), put the saved Config.lua back and copy any new keys from the new file into it. Replace SurvFeed.lua and restart DCS completely.
+REMOVING: delete Saved Games\DCS_F4E\jester\mods\init\survivability. To remove the Options page, delete Mods\Tech\JesterSurvivability in Saved Games\DCS.
 The user guide and the technical manual are the PDFs in this folder. INSTALL.md has the details and troubleshooting.
