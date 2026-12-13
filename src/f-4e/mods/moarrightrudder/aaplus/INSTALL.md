@@ -38,7 +38,7 @@ Then restart DCS completely once, because hooks load only at start-up.
 
 ## Updating
 
-Copy `Config.lua` somewhere safe, drag the folders in again (Copy and Replace), then put the saved `Config.lua` back and copy any new keys from the new file into it. Replace the Options page folder too. Restart DCS completely.
+An update replaces `Config.lua`. Copy the old `Config.lua` somewhere safe, then drag the folders in again (Copy and Replace). Keep the new `Config.lua`. Do not copy the old file back: an old file lacks new settings and keeps old default values. Set `Config.SAVED_GAMES` again (and `Config.AWACS_FILE` on open beta with the AWACS hook), and make any other personal changes in the new file. Settings made on the Options page are kept. Replace the Options page folder too, and the hook if it is installed. Restart DCS completely.
 
 ## Removing
 

@@ -16,6 +16,6 @@ OPTIONAL - AWACS / BRAA / EWRS cues: drag the folder Scripts from "_EXTRA (DCS S
 (open beta users: Saved Games\DCS.openbeta). AWACS cues also need io access for Jester's Lua; INSTALL.md explains
 the security trade-off before the choice is made.
 
-UPDATING: copy Config.lua somewhere safe, drag the folders "aaplus" and "init" in again (Copy and Replace), put the saved Config.lua back and copy any new keys from the new file into it.
+UPDATING: copy Config.lua somewhere safe, then drag the folders "aaplus" and "init" in again (Copy and Replace). Keep the new Config.lua; do not copy the old one back. Set the path again and redo any other personal changes in the new file. Replace the Options page folder and the hook too, if installed.
 REMOVING: delete Saved Games\DCS_F4E\jester\mods\init\aaplus.
 The user guide and the technical manual are the PDFs in this folder. INSTALL.md has the details and troubleshooting.

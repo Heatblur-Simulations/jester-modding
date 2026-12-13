@@ -40,5 +40,9 @@ Versions follow major.minor. The guide and the README carry the version.
 - Turning radar search for cues off does not turn off the scan freeze or lock preparation.
 - The options text uses the term BRAA.
 
+**Updating**
+- A `Config.lua` from an earlier version that lacks `SEARCH_HOOKS` no longer turns off lock preparation or cursor hand-back.
+- An update keeps the new `Config.lua`. The player makes personal changes again in the new file.
+
 **Related**
 - The fixes for single-bandit lock and close-bandit awareness are separate mods and are not part of Jester A/A+.
