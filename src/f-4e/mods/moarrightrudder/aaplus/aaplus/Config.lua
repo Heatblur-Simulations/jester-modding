@@ -34,7 +34,7 @@ Config.ADOPT_PLAYER_LOCK = true  -- keep a lock the player made with the HCU ins
 Config.RELEASE_HOLD_S = 4        -- after a context press in the lock state, a lock is not adopted again for this long (lets the unlock go through)
 Config.FAST_LOCK = true          -- context-button lock starts silently and outranks scan tasks; the stable-lock call follows the lock
 Config.LOCK_PRIORITY = 1.5       -- task priority of the lock phase (scan work is 1, countermeasures 2, missile calls 3)
-Config.FIX_NEXT_BANDIT = true    -- short press cycles bandits in priority order, not pairs() order
+Config.FIX_NEXT_BANDIT = true    -- short press steps through contacts left to right, not pairs() order
 
 -- Phase 3: contact picture and threat scoring.
 Config.THREAT_SORT = true         -- stock priority comparison follows the threat score
@@ -61,6 +61,7 @@ Config.W = {
 
 -- Phase 4: cues and directed search.
 Config.SEARCH_ENABLED = true
+Config.SEARCH_HOOKS = true          -- internal, leave true: keeps lock preparation and hand-back working when a search option is off
 Config.LOG_CUE_DEBUG = false        -- log radar_targets every 2 s while any exist (turn off before shipping)
 Config.CONTEXT_SEARCH = true        -- context-button short press steps through cues / starts a search
 Config.AUTO_SEARCH = true           -- AUTO mode starts a search for RWR and IFF cues by itself
@@ -137,7 +138,7 @@ Config.SEARCH_CENTER_DEG = 1.0      -- pilot elevation within this of level coun
 Config.SEARCH_HOLD_AUTOFOCUS = true   -- hold off stock's auto-focus while more emitters than tracks remain
 Config.SEARCH_AUTOFOCUS_FLOOR_NM = 10  -- ... unless the nearest group is already closer than this
 Config.SEARCH_AUTOFOCUS_MAX_S = 45     -- ... and never for longer than this in one search
-Config.CUE_START_AZ = 58            -- a search only starts on a cue within this angle of the nose
+Config.CUE_START_AZ = 60            -- a search only starts on a cue within this angle of the nose
 Config.CUE_MAX_AZ = 62              -- a search ends when the cue swings past this (radar gimbal limit)
 Config.TRACK_MEMORY_S = 30          -- a track seen this recently still counts, even when off the scope
 Config.SEARCH_RESUMES = 3           -- times a search resumes for more emitters after a catch
@@ -175,11 +176,11 @@ Config.CUE_NEEDS_HELD = { RWR = true, AWACS = true }  -- these cues end only whe
 Config.CUE_TRACK_MAX_AGE_S = 30      -- a radar return older than this (last hit) no longer satisfies a cue
 Config.AWACS_NEAR_HOLD_S = 45        -- a stock report for a FARTHER group, far from the current cue, is ignored while that cue was refreshed this recently
 Config.SEARCH_STALE_TRACK_S = 12     -- a track near the cue seen this recently steers the cursor's bearing during the sweep
-Config.AWACS_NEW_CUE_NM = 8          -- a new BRA report this far from the one being searched restarts the search there
+Config.AWACS_NEW_CUE_NM = 8          -- a new BRAA report this far from the one being searched restarts the search there
 Config.AWACS_ONE_GAIN = true         -- a search on a reported contact keeps one gain (up if the contact is above you, down if below) on every bar
 Config.SEARCH_SKIP_AUTOGAIN = true    -- experiment: stock's auto-gain / clutter-range phase is skipped for the whole search while our gain is set (not only after the handover)
 Config.SEARCH_FOCUS_FOUND = true      -- a contact the search found is focused at any range (stock focuses only inside about 30 NM)
-Config.AWACS_CUES = true             -- a stock BRA reply becomes a search cue: radar range and cursor go to the contact
+Config.AWACS_CUES = true             -- a stock BRAA reply becomes a search cue: radar range and cursor go to the contact
 Config.AWACS_GROUP_ALT_DEG = 2.0       -- contacts further apart vertically than this many degrees (one radar bar) at their range are separate groups
 Config.AWACS_GROUP_ALT_MIN_FT = 3000    -- ... but never closer than this (altitude reports are in 1000 ft steps)
 Config.AWACS_GROUP_ALT_MAX_FT = 12000   -- ... or further than this
@@ -201,7 +202,6 @@ Config.PILOT_SLEW_DIFF = 0.06       -- cursor held this far (-1..1 units) from t
 Config.SEARCH_AZ_TOLERANCE = 15     -- a new contact this close to the cue bearing ends the search
 Config.SEARCH_RECENTER_DEG = 1.5    -- a contact found on a bar this far (deg) from its real elevation gets the beam pointed at it before the handover
 Config.SEARCH_RECENTER_HOLD_S = 3.5 -- ... and waits up to this long for a fresh paint
-Config.SEARCH_HOLD_S = 120               -- sideways cursor bump (the last movement before the cursor stops): the first pauses the elevation scan where it is, the next centers the elevation; held this long, no up/down scan. A vertical bump resumes scanning.
 Config.EXTRAP_MAX_S = 10             -- a held contact's position is carried forward (bearing drift, closure) for at most this long between paints
 Config.SEARCH_HOLD_LONG_NM = 20     -- a find farther than this gets the long hold (beam and cursor kept on it, focus at SEARCH_FOCUS_HITS or on the call-out)
 Config.SEARCH_HOLD_FAR_S = 60       -- contact beyond STOCK_FOCUS_NM (stock will not focus it yet): keep the beam on it this long for stock to call it out and focus it; then Jester focuses it

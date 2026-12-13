@@ -35,7 +35,10 @@ local function wrap(mod, fname, flag, impl)
     assert(type(original) == 'function', fname .. ' not found')
     mod[fname] = function(...)
         local e = rawget(_G, 'AAD_IMPL')[id]
-        if not e or e.failed or not e.Patches.is_active() or not e.Config[flag] then
+        local on = e and e.Config[flag]
+        -- SEARCH_HOOKS is internal. A Config.lua from an earlier version lacks it, so a missing value means on.
+        if on == nil and flag == 'SEARCH_HOOKS' then on = true end
+        if not e or e.failed or not e.Patches.is_active() or not on then
             return original(...)
         end
         local res = pack(pcall(e.impl, original, ...))

@@ -35,6 +35,7 @@ Modes.vert_dir = nil        -- last vertical cursor movement: +1 up, -1 down; ni
 
 local cur = {}   -- a settled cursor position waiting to be acted on
 local gate = {}  -- cursor ownership state (see CursorGate)
+local outside_logged = false  -- PILOT mode: the "outside A/A" line was logged for this stay outside A/A
 
 local function now_seconds()
     local t = 0
@@ -111,6 +112,12 @@ local function radar_ready(State, Api, rcfg)
         and State.current_context_mode == rcfg.context_mode.A2A
         and not Api.IsInDogfightMode() and not Api.IsBoresightMode()
         and Engagement.state ~= Engagement.BFM
+end
+
+-- True when the radar is in another context than A/A (Dive Toss, Dive Laydown or any other A/G mode). Unknown context counts as not outside.
+local function outside_a2a(State, rcfg)
+    local ctx = State.current_context_mode
+    return ctx ~= nil and ctx ~= rcfg.context_mode.A2A
 end
 
 function Modes.SetMode(mode)
@@ -213,6 +220,20 @@ function Modes.CursorGate()
     local State, Api, rcfg = stock()
     local now = now_seconds()
 
+    -- Outside A/A (Dive Toss, Dive Laydown or another A/G mode that ranges with the radar) the cursor is stock's. Pilot ownership is an
+    -- A/A rule: skipping stock's Tick here would stop stock moving the cursor for A/G ranging and terrain lock.
+    if outside_a2a(State, rcfg) then
+        if Modes.mode == 'UNIFIED' and Modes.owner == 'PILOT' then
+            Modes.HandBack('left the A/A context')
+        elseif Modes.mode == 'PILOT' and not outside_logged then
+            outside_logged = true
+            AADLog.Info('cursor: outside the A/A context, stock has the cursor')
+        end
+        gate = {}
+        return false
+    end
+    outside_logged = false
+
     if Modes.mode == 'UNIFIED' and Modes.owner == 'JESTER' then
         if not (State.target_to_lock or State.target_currently_locked) and radar_ready(State, Api, rcfg) then
             local inp, _, ky = Stick.PilotInput(Config.STICK_EPS)
@@ -314,6 +335,12 @@ end
 function Modes.Update()
     if Modes.mode ~= 'UNIFIED' and Modes.mode ~= 'PILOT' then return end
     local State, Api, rcfg = stock()
+    -- Left A/A with the pilot holding the cursor (UNIFIED): give it back now. The idle timer at the end of this function
+    -- never runs outside A/A (it returns early when the radar is not ready), so it cannot do this.
+    if Modes.mode == 'UNIFIED' and Modes.owner == 'PILOT' and outside_a2a(State, rcfg) then
+        Modes.HandBack('left the A/A context')
+        return
+    end
     local now = now_seconds()
     local ready = radar_ready(State, Api, rcfg)
 
