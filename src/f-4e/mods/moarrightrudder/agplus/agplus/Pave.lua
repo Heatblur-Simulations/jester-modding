@@ -218,10 +218,16 @@ local lt_wait = nil
 local last_look = nil   -- the point of the look there that just finished: if the pod loses track soon after (it flies up into the tail blind zone as the aircraft leaves the point), it is treated as a lost hold
 function Pave.SetMasked(m)
     if m ~= masked_now then
-        Dbg.Notice(m and 'Target Masked By Terrain' or 'Target Visible Again', 4)
+        if m then Dbg.Notice('Target Masked By Terrain', 4)
+        else Dbg.Spoken('Target Visible Again', 4) Dbg.Voice('Lantirn/captured') end
         AGLog.Info('pave: held target is %s', m and 'masked by terrain, the pod keeps aiming along the line to it, no zoom in or laser changes' or 'visible again')
     end
     masked_now, masked_t = m, Util.Now()
+end
+
+-- True while the held target is masked by terrain (the flag expires after 3 s without a feed update).
+function Pave.Masked()
+    return masked_now and (Util.Now() - masked_t) < 3
 end
 function Pave.IsMasked()
     return masked_now and Util.Now() - masked_t < 3
@@ -714,7 +720,7 @@ end
 -- when the armed bomb has no drag table.
 function Pave.ProgramDrag(task)
     local function unable(why)
-        Dbg.Notice('Drag Coefficient Unable - ' .. why, 4)
+        Dbg.Keep('Drag Coefficient Unable - ' .. why, 4)
         AGLog.Info('pave: drag coefficient request refused: %s', why)
         task:CantDo()
     end
@@ -927,7 +933,7 @@ local function pod_pick_commit(Search, key)
         if it.key == key then e = it.e break end
     end
     if not e then
-        Dbg.Notice((full and 'Target List' or 'Strike List') .. ' - That Target Is No Longer In The List', 4)
+        Dbg.Keep((full and 'Target List' or 'Strike List') .. ' - That Target Is No Longer In The List', 4)
         return
     end
     local mode, hid = Search.PodPickState()
@@ -942,14 +948,14 @@ local function pod_pick_commit(Search, key)
     end
     if full then
         -- Full target list: the pod goes to the unit itself (it need not be in a Strike List slot).
-        Dbg.Notice(string.format('Target List - %s', tostring(e.alias)), 4)
+        Dbg.Spoken(string.format('Target List - %s', tostring(e.alias)), 4)
         AGLog.Info('pave: list: going to %s (id %s) from the full target list', tostring(e.alias), tostring(e.id))
         if not Search.GoToEntry(e, 'go to ' .. tostring(e.alias) .. ' (full target list)') then
             AGLog.Info('pave: list: could not slew to %s', tostring(e.alias))
         end
         return
     end
-    Dbg.Notice(string.format('Strike List %d - %s', key, tostring(e.alias)), 4)
+    Dbg.Spoken(string.format('Strike List %d - %s', key, tostring(e.alias)), 4)
     T.GoToSlot(key, 'list')
 end
 

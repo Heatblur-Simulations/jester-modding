@@ -1406,7 +1406,7 @@ end
 function Wrcs.ProgramRange(task)
     local Dbg = require('agplus.PaveDebug')
     local function unable(why)
-        Dbg.Notice('Release Range Unable - ' .. why, 4)
+        Dbg.Keep('Release Range Unable - ' .. why, 4)
         AGLog.Info('wrcs: release range request refused: %s', why)
         task:CantDo()
     end
@@ -1445,7 +1445,7 @@ function Wrcs.ProgramRange(task)
         S.last_dial, S.last_mult = drum, mult
         click_weapons("WEAPON_DELIV_PANEL_WSO_RANGE_SWITCH", CMD_RANGE_SWITCH, mult)
         click_weapons("WEAPONS_WRCS_Range", CMD_RANGE_DRUM, math.max(0.0, math.min(1.0, drum / 1000.0)))
-        Dbg.Notice(string.format('Release Range %.0f ft Set - %s (%.0f ft above the target, %.0f kt)', rg_ft, tostring(label or key), h_agl, tas), 5)
+        Dbg.Keep(string.format('Release Range %.0f ft Set - %s (%.0f ft above the target, %.0f kt)', rg_ft, tostring(label or key), h_agl, tas), 5)
         AGLog.Info('wrcs: release range one shot %.0f ft (%s, %.0f ft AGL, %.0f kt TAS, target alt %.0f ft)', rg_ft, tostring(key), h_agl, tas, tgt_alt)
         task:Roger()
     end)

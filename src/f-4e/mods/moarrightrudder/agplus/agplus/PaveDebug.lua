@@ -27,18 +27,48 @@ end
 
 function D.Enabled() return Config.PAVE_DEBUG ~= false end
 
+-- Text messages (Config.PAVE_TEXT): 'all' shows every message, 'nonspoken' (the default) hides the messages of events that Jester also
+-- says aloud, 'off' hides every message except failure reasons, prompts, menus and the messages of INS Update and WRCS.
+-- Notice(text, dur, kind): kind 'spoken' = Jester says the event aloud, 'keep' = always shown, nil = any other message.
+local function text_shown(kind, text)
+    if kind == 'keep' or tostring(text):sub(1, 5) == 'MENU|' then return true end
+    local m = Config.PAVE_TEXT
+    if m == 'all' then return true end
+    if m == 'off' then return false end
+    return kind ~= 'spoken'
+end
+
+-- Jester's spoken calls (phrases of the Lantirn voice folder). The same phrase twice within 1 s is dropped.
+local voice_t = {}
+function D.Voice(phrase)
+    if not phrase then return end
+    local now = Util.Now()
+    if voice_t[phrase] and now - voice_t[phrase] < 1.0 then return end
+    voice_t[phrase] = now
+    pcall(function() require('agplus.Log').Info('voice: %s', phrase) end)
+    pcall(function()
+        local Task = require('base.Task')
+        GetJester():AddTask(Task:new():Say(phrase))
+    end)
+end
+
 -- Player messages (Oct 19 2026): shown with no "Debug:" prefix and whether or not PAVE_DEBUG is on, so the player always sees
 -- that the search is finding something. Config.PAVE_SEARCH_MESSAGES = false switches them off.
 -- Notice = an event, shown at once. NoticeStatus = a repeating line (the running count), at most once a second.
 local last_notice_t, last_notice_status_t = -100, -100
-function D.Notice(text, dur)
+function D.Notice(text, dur, kind)
     if Config.PAVE_SEARCH_MESSAGES == false then return end
+    if not text_shown(kind, text) then return end
     last_notice_t = Util.Now()
     put(text, dur or 4, true)
 end
 
+function D.Keep(text, dur) return D.Notice(text, dur, 'keep') end
+function D.Spoken(text, dur) return D.Notice(text, dur, 'spoken') end
+
 function D.NoticeStatus(text)
     if Config.PAVE_SEARCH_MESSAGES == false then return end
+    if not text_shown(nil, text) then return end
     local now = Util.Now()
     if now - last_notice_status_t < 1.0 or now - last_notice_t < 2.5 then return end
     last_notice_status_t = now

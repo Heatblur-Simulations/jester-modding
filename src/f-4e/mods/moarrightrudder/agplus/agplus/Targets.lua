@@ -243,7 +243,7 @@ local function current_entry()
     return nil
 end
 
-local function note(text) pcall(Dbg.Notice, text, 4) end
+local function note(text) pcall(Dbg.Keep, text, 4) end
 
 local function go_to_slot(i, why)
     local e = slots[i]
