@@ -27,6 +27,9 @@ Versions follow major.minor. The guide and the README carry the version.
 **Removed**
 - The stock RWR call-out fixes of 1.0 are not part of 1.1.
 
+**Updating**
+- An update keeps the new `Config.lua`. The player makes personal changes again in the new file.
+
 **Documents**
 - The user guide and the new technical manual are rebuilt in a common layout. The technical manual covers the rules, the dependencies, the measured data, the settings and the checks.
 

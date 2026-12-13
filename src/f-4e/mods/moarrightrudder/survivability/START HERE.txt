@@ -22,6 +22,6 @@ OPTIONAL - semi-active radar missiles (AIM-7, R-27R and similar) need the object
  d) Open beta users only: in Config.lua, change the folder DCS to DCS.openbeta in Config.FEED.path.
  e) Restart DCS.
 
-UPDATING: an update overwrites Config.lua. Copy Config.lua somewhere safe, drag the folders in again (Copy and Replace), put the saved Config.lua back and copy any new keys from the new file into it. Replace SurvFeed.lua and restart DCS completely.
+UPDATING: an update replaces Config.lua. Copy Config.lua somewhere safe, then drag the folders in again (Copy and Replace). Keep the new Config.lua; do not copy the old one back. Set the path again and redo any other personal changes in the new file. Replace SurvFeed.lua and restart DCS completely.
 REMOVING: delete Saved Games\DCS_F4E\jester\mods\init\survivability. To remove the Options page, delete Mods\Tech\JesterSurvivability in Saved Games\DCS.
 The user guide and the technical manual are the PDFs in this folder. INSTALL.md has the details and troubleshooting.

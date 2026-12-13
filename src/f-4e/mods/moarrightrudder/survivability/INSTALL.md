@@ -43,7 +43,7 @@ The sim never hands Jester a semi-active radar missile (AIM-7, R-27R/ER and simi
 
 ## Updating
 
-An update overwrites `Config.lua`. Copy `Config.lua` somewhere safe, drag the folders in again (Copy and Replace), including `Mods` for the Options page, then put the saved `Config.lua` back and copy any new keys from the new file into it. Version 1.1 adds `ALE40_PANEL`, `DEBUG_SIGHT_ALL` and `AIR.chaff_only_long_radar`. Replace `SurvFeed.lua` too. Restart DCS completely.
+An update replaces `Config.lua`. Copy the old `Config.lua` somewhere safe, then drag the folders in again (Copy and Replace), including `init`, and `Mods` for the Options page. Keep the new `Config.lua`. Do not copy the old file back: an old file lacks new settings and keeps old default values. Set `Config.SAVED_GAMES` again (and `Config.FEED.path` on open beta), and make any other personal changes in the new file. Settings made on the Options page are kept. Replace `SurvFeed.lua` too. Restart DCS completely.
 
 ## Removing
 
