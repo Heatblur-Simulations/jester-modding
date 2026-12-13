@@ -41,7 +41,7 @@ If a file is missing, open `Logs\dcs.log` and search for `AGPLUSFEED`, `BOMBBTN`
 
 ## Updating
 
-Copy `Config.lua` somewhere safe, drag the folders `agplus`, `init`, `Scripts` and `Mods` in again (Copy and Replace), then put the saved `Config.lua` back (copy any new keys from the new file into it). Restart DCS. An older version added three lines to `Export.lua`; delete those three and use the single line instead.
+Copy the old `Config.lua` somewhere safe, then drag the folders `agplus`, `init`, `Scripts` and `Mods` in again (Copy and Replace). Keep the new `Config.lua`. Do not copy the old file back: an old file lacks new settings and keeps old default values. Set the three paths in the new file again, and make any other personal changes there. Settings made on the Options page are kept. Restart DCS. An older version added three lines to `Export.lua`; delete those three and use the single line instead.
 
 ## Removing
 

@@ -26,6 +26,6 @@ JESTER A/G+ 1.1.0 - INSTALL IN 6 STEPS (about 5 minutes). Close DCS first.
 
 CHECK: start an F-4E mission, wait ten seconds, open the Jester wheel: Air To Ground > A/G Plus. The center text names the loaded weapons.
 
-UPDATING: first copy Config.lua somewhere safe. Drag agplus, init, Scripts and Mods in again, choose Replace, then put the saved Config.lua back.
+UPDATING: first copy Config.lua somewhere safe. Drag agplus, init, Scripts and Mods in again and choose Replace. Keep the new Config.lua; do not copy the old one back. Set the three paths again and redo any other personal changes in the new file.
 REMOVING: delete Saved Games\DCS_F4E\jester\mods\init\agplus, and the A/G+ line from Export.lua.
 The user guide and the technical manual are the PDFs in this folder. INSTALL.md has the details and troubleshooting.
