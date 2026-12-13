@@ -35,8 +35,14 @@ Config.FRONT_TACAN_POSITIONS = { 0, 1, 2 }
 
 -- INS update: seconds Jester waits for a TACAN reading from each station before trying the next.
 Config.INS_LOCK_TIMEOUT_S = 12
--- INS Fix By Bearing only uses stations nearer than this (NM); a bearing is good to about a degree.
-Config.INS_BEARING_MAX_RANGE_NM = 20
+-- INS Fix By Bearing only uses stations nearer than this (NM). A bearing is good to about a degree (1 NM sideways at 60 NM, the rule of 60).
+Config.INS_BEARING_MAX_RANGE_NM = 150
+-- Beyond this range (NM) Jester shows a message with the expected error before the fix goes in: range / 60 NM on average (1 degree) and
+-- three times that at worst (3 degrees, the largest residual seen in testing). 30 NM = 0.5 NM on average.
+Config.INS_BEARING_WARN_NM = 30
+-- Beyond that range the first press of Fix By Bearing only shows the expected error. A second press within this many seconds starts the fix;
+-- when the time runs out the request is canceled (nothing has been changed in the cockpit).
+Config.INS_BEARING_CONFIRM_S = 15
 -- INS update (overfly): give up and put everything back after this many seconds without an overfly.
 Config.INS_OVERFLY_TIMEOUT_S = 600
 
@@ -54,6 +60,12 @@ Config.MENU_PARENT = { "Air To Ground" }
 Config.MENU_NAME = "A/G Plus"
 -- Ticks to wait after a (re)spawn before registering the menu a second time.
 Config.MENU_SETTLE_TICKS = 25
+
+-- Root wheel: ONE extra item on the Jester root wheel, shown according to what is set up in the cockpit: Maverick (TV weapon mode),
+-- Bombs (Delivery Mode other than OFF) or A/A Plus (Delivery Mode OFF). It takes one of the free root slots (the root holds 8).
+-- ROOT_MENU = false removes it. ROOT_MENU_NAMES = false gives it one fixed name ("Combat") instead of a name that follows the context.
+Config.ROOT_MENU = true
+Config.ROOT_MENU_NAMES = true
 
 -- 5. WRCS OFFSET BOMBING AND PAVE SPIKE ---------------------------------------------------------------------
 -- Magnetic variation used when the map is not recognized (degrees, east positive).
